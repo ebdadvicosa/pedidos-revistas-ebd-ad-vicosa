@@ -1,0 +1,578 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#0b4f86">
+  <meta name="description" content="Pedidos trimestrais de revistas da EBD - AD Viçosa">
+  <link rel="canonical" href="https://ebdadvicosa.github.io/pedidos-revistas-ebd-ad-vicosa/">
+  <meta property="og:locale" content="pt_BR">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Pedidos de Revistas EBD - AD Viçosa">
+  <meta property="og:title" content="Pedidos de Revistas EBD - AD Viçosa">
+  <meta property="og:description" content="Faça o pedido trimestral de revistas da Escola Bíblica Dominical da AD Viçosa.">
+  <meta property="og:url" content="https://ebdadvicosa.github.io/pedidos-revistas-ebd-ad-vicosa/">
+  <meta property="og:image" content="https://ebdadvicosa.github.io/pedidos-revistas-ebd-ad-vicosa/img/compartilhamento-whatsapp.jpg?v=2.6.1">
+  <meta property="og:image:secure_url" content="https://ebdadvicosa.github.io/pedidos-revistas-ebd-ad-vicosa/img/compartilhamento-whatsapp.jpg?v=2.6.1">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Pedidos de Revistas EBD - AD Viçosa">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Pedidos de Revistas EBD - AD Viçosa">
+  <meta name="twitter:description" content="Faça o pedido trimestral de revistas da Escola Bíblica Dominical da AD Viçosa.">
+  <meta name="twitter:image" content="https://ebdadvicosa.github.io/pedidos-revistas-ebd-ad-vicosa/img/compartilhamento-whatsapp.jpg?v=2.6.1">
+  <title>HOMOLOGAÇÃO — Pedidos de Revistas EBD - AD Viçosa</title>
+  <link rel="icon" type="image/png" href="img/favicon.png?v=2.8.0">
+  <link rel="apple-touch-icon" href="img/apple-touch-icon.png?v=2.8.0">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Pedidos EBD">
+  <link rel="stylesheet" href="css/style.css?v=H4G">
+</head>
+<body class="splash-active">
+  <div id="splashScreen" class="splash-screen" role="presentation" aria-hidden="true">
+    <div class="splash-aurora splash-aurora-a"></div>
+    <div class="splash-aurora splash-aurora-b"></div>
+    <div class="splash-aurora splash-aurora-c"></div>
+    <div class="splash-content">
+      <div class="splash-logo-stage">
+        <span class="splash-logo-glow" aria-hidden="true"></span>
+        <img src="img/logo-ad-vicosa.png?v=2.8.0" alt="AD Viçosa Madureira" class="splash-brand-logo">
+      </div>
+      <div class="splash-kicker">Escola Bíblica Dominical • AD Viçosa</div>
+      <div class="splash-title">Pedidos de Revistas EBD</div>
+      <div class="splash-subtitle">Organização trimestral de pedidos</div>
+      <div class="splash-loader" aria-hidden="true"><span></span></div>
+    </div>
+  </div>
+  <header class="topbar">
+    <button id="homeLogoBtn" class="brand-wrap brand-home" type="button" aria-label="Voltar ao início">
+      <img src="img/logo-ad-vicosa.png?v=2.8.0" alt="AD Viçosa Madureira" class="brand-logo">
+      <div class="brand-title">
+        <strong>Pedidos de Revistas EBD</strong>
+        <span class="homologacao-label">HOMOLOGAÇÃO H4.1</span>
+      </div>
+    </button>
+  </header>
+
+  <main class="app-shell">
+    <div id="accountBar" class="panel h4-account hidden">
+      <div><strong id="accountRole"></strong><small id="accountEmail"></small></div>
+      <div class="actions"><button id="historyBtn" type="button" class="btn secondary compact">Meus pedidos</button><button id="accountLogout" type="button" class="btn secondary compact">Sair</button></div>
+    </div>
+    <section id="loginView" class="panel centered hidden h4-login">
+      <h1>Entrar no aplicativo</h1>
+      <p id="loginMessage">Use a conta Google cadastrada pela tesouraria.</p>
+      <button type="button" id="googleLoginBtn" class="btn h4-google"><span class="h4-google-mark" aria-hidden="true">G</span> Entrar com Google</button>
+      <p class="muted">Acesso exclusivo aos responsáveis autorizados e tesoureiros.</p>
+    </section>
+    <section id="historyView" class="panel hidden">
+      <div class="actions"><button id="historyBack" class="btn secondary compact">← Voltar</button></div>
+      <h1>Histórico de pedidos</h1>
+      <label class="field"><span>Congregação</span><select id="historyUnit"></select></label>
+      <div id="historyList"></div>
+    </section>
+    <section id="usersView" class="panel hidden">
+      <button id="usersBack" class="btn secondary compact">← Voltar ao painel</button>
+      <h1>Gerenciar usuários</h1>
+      <form id="userForm" class="form-grid">
+        <label class="field full"><span>E-mail Google</span><input id="userEmail" type="email" required maxlength="254" placeholder="usuario@gmail.com"></label>
+        <label class="field"><span>Perfil</span><select id="userRole"><option value="RESPONSAVEL">Responsável da congregação</option><option value="TESOUREIRO">Tesoureiro</option></select></label>
+        <label class="field"><span>Congregação</span><select id="userUnit"></select></label>
+        <label class="field"><span><input type="checkbox" id="userActive" checked> Acesso ativo</span></label>
+        <button id="userSave" class="btn primary" type="submit">Salvar acesso</button>
+      </form>
+      <div id="userList"></div>
+    </section>
+    <section id="auditView" class="panel hidden">
+      <button id="auditBack" class="btn secondary compact">← Voltar ao painel</button>
+      <h1>Auditoria de operações</h1>
+      <p>Últimos 200 registros da H4.</p><div id="auditList"></div>
+    </section>
+    <section id="loadingView" class="panel centered">
+      <div class="spinner" aria-hidden="true"></div>
+      <h1>Carregando informações</h1>
+      <p>Aguarde um momento...</p>
+    </section>
+
+    <section id="setupView" class="panel hidden">
+      <div class="status-icon warning">!</div>
+      <h1>Aplicativo temporariamente indisponível</h1>
+      <p>Não foi possível iniciar o aplicativo neste momento.</p>
+      <p class="muted">Tente novamente em alguns instantes. Se o problema continuar, entre em contato com a Tesouraria da EBD.</p>
+    </section>
+
+    <section id="closedView" class="panel hidden">
+      <div class="status-icon lock">🔒</div>
+      <h1>Pedidos encerrados</h1>
+      <p id="closedMessage">O período de pedidos está fechado.</p>
+    </section>
+
+    <section id="appView" class="hidden">
+      <div class="period-card">
+        <div class="period-main">
+          <div class="period-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="9"></circle>
+              <path d="M12 7v5l3 2"></path>
+            </svg>
+          </div>
+          <div class="period-copy">
+            <span class="eyebrow">Período atual</span>
+            <strong id="periodLabel">—</strong>
+          </div>
+        </div>
+        <div id="deadlineWrap" class="deadline hidden">
+          <span>Prazo</span>
+          <strong id="deadlineLabel">—</strong>
+        </div>
+      </div>
+
+      <nav class="steps" aria-label="Etapas do pedido">
+        <button class="step active" data-step="1" type="button"><span>1</span><small>Identificação</small></button>
+        <button class="step" data-step="2" type="button"><span>2</span><small>Revistas</small></button>
+        <button class="step" data-step="3" type="button"><span>3</span><small>Conferência</small></button>
+      </nav>
+
+      <section id="step1" class="panel step-panel">
+        <div class="section-heading">
+          <span class="eyebrow">Etapa 1 de 3</span>
+          <h1>Identifique sua Congregação</h1>
+          <p>Confira a congregação e informe o responsável pelo pedido.</p>
+        </div>
+
+        <div class="edit-order-shortcut" aria-label="Correção de pedido já enviado">
+          <span>Já enviou um pedido?</span>
+          <button id="openEditOrderBtn" class="edit-order-link" type="button">Corrigir pedido</button>
+        </div>
+
+        <div id="editOrderPanel" class="notice info hidden" aria-live="polite">
+          <strong>Localizar pedido pelo protocolo</strong>
+          <span>Digite o protocolo exatamente como aparece no comprovante, por exemplo: EBD-2027T1-7K4M9X2P.</span>
+          <div class="form-grid" style="margin-top:12px">
+            <label class="field full">
+              <span>Código do protocolo</span>
+              <input id="editProtocolInput" type="text" maxlength="64" autocomplete="off" autocapitalize="characters" placeholder="EBD-2027T1-7K4M9X2P">
+            </label>
+          </div>
+          <div class="workflow-home-row">
+            <button class="workflow-home-link" type="button" data-home>← Voltar ao início</button>
+          </div>
+          <div class="actions split edit-order-actions">
+            <button id="cancelEditOrderBtn" class="btn secondary" type="button">Cancelar</button>
+            <button id="findEditOrderBtn" class="btn primary" type="button">Localizar pedido</button>
+          </div>
+        </div>
+
+        <div id="existingOrderBanner" class="notice info compact-notice hidden">
+          <strong id="existingOrderTitle">Pedido localizado.</strong>
+          <span id="existingOrderText">As quantidades foram carregadas para edição.</span>
+        </div>
+
+        <div class="form-grid">
+          <label class="field full field-unit">
+            <span>Sede ou Congregação</span>
+            <select id="unitSelect" required>
+              <option value="">Selecione...</option>
+            </select>
+          </label>
+
+          <label class="field field-person">
+            <span>Responsável pelo pedido</span>
+            <input id="responsibleInput" type="text" maxlength="100" autocomplete="name" placeholder="Nome completo" required>
+          </label>
+
+          <label class="field field-phone">
+            <span>Telefone / WhatsApp</span>
+            <input id="phoneInput" type="tel" maxlength="20" autocomplete="tel" inputmode="tel" placeholder="(31) 99999-9999" required>
+          </label>
+        </div>
+
+        <div class="actions right">
+          <button id="goProductsBtn" class="btn primary" type="button">Continuar</button>
+        </div>
+      </section>
+
+      <section id="step2" class="panel step-panel hidden">
+        <div class="section-heading sticky-heading">
+          <div>
+            <span class="eyebrow">Etapa 2 de 3</span>
+            <h1>Informe as quantidades</h1>
+            <p>Os códigos da editora são administrativos e não aparecem nesta tela.</p>
+          </div>
+          <div class="running-total">
+            <span>Exemplares</span>
+            <strong id="runningTotal">0</strong>
+            <span>Valor total</span><strong id="runningValue">R$ 0,00</strong>
+          </div>
+        </div>
+
+        <div id="catalogContainer" class="catalog"></div>
+
+        <div class="workflow-home-row">
+          <button class="workflow-home-link" type="button" data-home>← Voltar ao início</button>
+        </div>
+        <div class="actions split sticky-actions">
+          <button class="btn secondary" type="button" data-back="1">Voltar</button>
+          <button id="goReviewBtn" class="btn primary" type="button">Conferir pedido</button>
+        </div>
+      </section>
+
+      <section id="step3" class="panel step-panel hidden">
+        <div class="section-heading">
+          <span class="eyebrow">Etapa 3 de 3</span>
+          <h1>Confira antes de enviar</h1>
+          <p>Revise a Sede ou congregação, o responsável e todas as quantidades.</p>
+        </div>
+
+        <div class="review-meta">
+          <div><span>Sede / Congregação</span><strong id="reviewUnit">—</strong></div>
+          <div><span>Responsável</span><strong id="reviewResponsible">—</strong></div>
+          <div><span>Telefone</span><strong id="reviewPhone">—</strong></div>
+          <div><span>Período</span><strong id="reviewPeriod">—</strong></div>
+        </div>
+
+        <div class="review-table-wrap">
+          <table class="review-table">
+            <thead><tr><th>Revista / material</th><th>Qtd.</th><th>Valor unit.</th><th>Subtotal</th></tr></thead>
+            <tbody id="reviewBody"></tbody>
+            <tfoot><tr><th>Total de exemplares</th><th id="reviewTotal">0</th><th colspan="2"></th></tr><tr><th colspan="2">Valor total do pedido</th><th colspan="2" id="reviewValue">R$ 0,00</th></tr></tfoot>
+          </table>
+        </div>
+
+        <div id="reviewPendingPrices" class="notice warning-soft hidden">Há produtos com preço a definir. O valor total será informado após a definição dos preços.</div>
+        <div class="notice warning-soft">
+          Ao confirmar, este pedido será registrado pela Tesouraria da EBD. Pedidos já existentes podem ser corrigidos pelo histórico.
+        </div>
+
+        <div class="workflow-home-row">
+          <button class="workflow-home-link" type="button" data-home>← Voltar ao início</button>
+        </div>
+        <div class="actions split">
+          <button class="btn secondary" type="button" data-back="2">Voltar e corrigir</button>
+          <button id="submitBtn" class="btn primary success" type="button">Confirmar pedido</button>
+        </div>
+      </section>
+
+      <section id="successView" class="panel hidden centered">
+        <div class="status-icon success">✓</div>
+        <span class="eyebrow">Pedido registrado</span>
+        <h1 id="successTitle">Pedido enviado com sucesso</h1>
+        <p>Guarde o protocolo abaixo para referência.</p>
+        <div class="protocol-card">
+          <span>Protocolo</span>
+          <strong id="protocolLabel">—</strong>
+          <button id="copyProtocolBtn" class="btn secondary compact protocol-copy" type="button">Copiar protocolo</button>
+        </div>
+        <div class="success-summary" id="successSummary"></div>
+
+        <div class="success-order-summary" aria-labelledby="successOrderTitle">
+          <h2 id="successOrderTitle">Resumo do pedido</h2>
+          <div id="successOrderItems" class="success-order-items"></div>
+          <div class="success-order-total">
+            <span>Total de exemplares</span>
+            <strong id="successOrderTotal">0</strong>
+          </div>
+          <div class="success-order-total"><span>Valor total do pedido</span><strong id="successOrderValue">—</strong></div>
+          <p id="successPendingPrices" class="notice warning-soft hidden">Há produtos com preço a definir.</p>
+        </div>
+
+        <div class="success-actions">
+          <button id="downloadReceiptBtn" class="btn secondary" type="button">Baixar comprovante PDF</button>
+          <button id="sharePdfBtn" class="btn secondary" type="button">Compartilhar comprovante</button>
+          <a id="whatsappOrderLink" class="btn whatsapp" target="_blank" rel="noopener noreferrer">Enviar pelo WhatsApp</a>
+          <button id="newOrderBtn" class="btn secondary" type="button">Voltar ao início</button>
+        </div>
+      </section>
+    </section>
+
+    <section id="adminView" class="hidden" aria-label="Painel do Tesoureiro">
+      <div class="admin-top-actions">
+        <button id="backToOrdersBtn" class="btn secondary compact" type="button">← Voltar aos pedidos</button>
+      </div>
+
+      <section id="adminDashboardPanel" class="hidden">
+        <div class="admin-dashboard-head">
+          <div>
+            <span class="eyebrow">Tesouraria EBD</span>
+            <h1>Painel de Pedidos</h1>
+            <p id="adminPeriodLabel">—</p>
+          </div>
+          <div class="admin-head-actions">
+            <a id="adminSheetLink" class="btn secondary compact hidden" target="_blank" rel="noopener noreferrer">Abrir planilha</a>
+            <button id="adminUsersBtn" class="btn secondary compact" type="button">Gerenciar usuários</button>
+            <button id="adminAuditBtn" class="btn secondary compact" type="button">Auditoria</button>
+            <button id="adminRefreshBtn" class="btn secondary compact" type="button">Atualizar</button>
+            <button id="adminLogoutBtn" class="btn secondary compact" type="button">Sair</button>
+          </div>
+        </div>
+
+        <nav class="admin-quick-nav" aria-label="Atalhos do painel">
+          <button type="button" data-admin-jump="adminOrdersSection">Pedidos</button>
+          <button type="button" data-admin-jump="adminPricesSection">Preços</button>
+          <button type="button" data-admin-jump="adminFinanceSection">Financeiro</button>
+          <button type="button" data-admin-jump="adminBetelSection">Resumo Betel</button>
+          <button type="button" data-admin-jump="adminSettingsSection">Configurações</button>
+        </nav>
+
+        <section id="adminHistorySection" class="admin-history-card" aria-label="Histórico de trimestres">
+          <div class="admin-history-copy">
+            <div class="admin-history-heading">
+              <span class="eyebrow">Histórico</span>
+              <span id="adminHistoryModeBadge" class="admin-history-badge">Período atual</span>
+            </div>
+            <h2>Consultar trimestre</h2>
+            <p id="adminHistoryHelp">Selecione um período para consultar pedidos anteriores sem alterar os registros.</p>
+          </div>
+          <label class="admin-period-select-wrap">
+            <span>Período</span>
+            <select id="adminPeriodSelect" aria-label="Selecionar trimestre para consulta"></select>
+          </label>
+        </section>
+
+        <div class="admin-metrics">
+          <article class="metric-card">
+            <span>Sede + Congregações</span>
+            <strong id="metricUnits">0</strong>
+          </article>
+          <article class="metric-card success-tone">
+            <span>Pedidos recebidos</span>
+            <strong id="metricReceived">0</strong>
+          </article>
+          <article class="metric-card warning-tone">
+            <span>Pendentes</span>
+            <strong id="metricPending">0</strong>
+          </article>
+          <article class="metric-card brand-tone">
+            <span>Total de exemplares</span>
+            <strong id="metricCopies">0</strong>
+          </article>
+          <article class="metric-card finance-tone">
+            <span>Pedidos conferidos</span>
+            <strong id="metricChecked">0</strong>
+          </article>
+          <article class="metric-card money-tone">
+            <span>Valor conferido</span>
+            <strong id="metricFinancial">R$ 0,00</strong>
+          </article>
+        </div>
+
+        <section class="admin-progress-card" aria-label="Progresso dos pedidos">
+          <div class="admin-progress-head">
+            <div>
+              <span class="eyebrow">Progresso do trimestre</span>
+              <strong id="adminProgressLabel">0 de 20 pedidos recebidos</strong>
+            </div>
+            <span id="adminProgressPercent" class="admin-progress-percent">0%</span>
+          </div>
+          <div class="admin-progress-track" aria-hidden="true">
+            <div id="adminProgressFill" class="admin-progress-fill" style="width:0%"></div>
+          </div>
+        </section>
+
+        <section class="panel admin-control-card">
+          <div>
+            <span class="eyebrow">Recebimento</span>
+            <h2 id="adminOpenStatus">—</h2>
+            <p id="adminDeadlineText" class="muted">—</p>
+          </div>
+          <button id="toggleOrdersBtn" class="btn primary" type="button">—</button>
+        </section>
+
+        <div class="admin-grid">
+          <section id="adminOrdersSection" class="panel admin-section">
+            <div class="admin-section-head">
+              <div>
+                <span class="eyebrow">Acompanhamento</span>
+                <h2>Pedidos por Sede / Congregação</h2>
+              </div>
+              <label class="admin-filter">
+                <span class="sr-only">Filtrar Sede e congregações</span>
+                <select id="adminUnitFilter">
+                  <option value="all">Todas</option>
+                  <option value="sent">Enviadas</option>
+                  <option value="pending">Pendentes</option>
+                </select>
+              </label>
+            </div>
+            <div id="adminUnitList" class="admin-unit-list"></div>
+          </section>
+
+          <section class="panel admin-section">
+            <div class="admin-section-head">
+              <div>
+                <span class="eyebrow">Pendências</span>
+                <h2>Ainda não enviaram</h2>
+              </div>
+            </div>
+            <div id="adminPendingList" class="pending-list"></div>
+            <div class="pending-actions">
+              <button id="copyPendingBtn" class="btn secondary full-width" type="button">Copiar mensagem</button>
+              <a id="whatsappPendingBtn" class="btn whatsapp full-width" href="#" target="_blank" rel="noopener noreferrer">Enviar pelo WhatsApp</a>
+            </div>
+          </section>
+        </div>
+
+        <section id="adminPricesSection" class="panel admin-section admin-prices-section">
+          <div class="admin-section-head">
+            <div>
+              <span class="eyebrow">Cadastro rápido</span>
+              <h2>Preços das revistas</h2>
+              <p>Informe ou altere os valores unitários diretamente no painel. Pedidos já conferidos preservam os valores usados na conferência.</p>
+            </div>
+            <div id="adminPricesEditorStatus" class="price-status-chip">—</div>
+          </div>
+          <div class="admin-table-wrap">
+            <table class="admin-table prices-table">
+              <thead>
+                <tr><th>Produto</th><th>Categoria</th><th>Código Betel</th><th>Valor unitário</th></tr>
+              </thead>
+              <tbody id="adminPricesBody"></tbody>
+            </table>
+          </div>
+          <div class="admin-price-actions">
+            <button id="adminResetPricesBtn" class="btn secondary" type="button">Descartar alterações</button>
+            <button id="adminSavePricesBtn" class="btn primary" type="button">Salvar preços</button>
+          </div>
+        </section>
+
+        <section id="adminSettingsSection" class="panel admin-section admin-settings-section">
+          <div class="admin-section-head">
+            <div>
+              <span class="eyebrow">Configurações</span>
+              <h2>Configurações do trimestre</h2>
+              <p id="adminSettingsHelp">Defina ou altere o prazo de envio do trimestre.</p>
+            </div>
+          </div>
+          <div class="admin-settings-grid">
+            <label class="field admin-readonly-field">
+              <span>Período</span>
+              <input id="adminCurrentPeriodInput" type="text" readonly value="—">
+            </label>
+            <label class="field">
+              <span>Data-limite dos pedidos</span>
+              <input id="adminDeadlineInput" type="date">
+            </label>
+            <button id="adminSaveDeadlineBtn" class="btn primary" type="button">Salvar prazo</button>
+          </div>
+          <p class="admin-settings-note">A abertura e o fechamento dos pedidos continuam disponíveis no cartão <strong>Recebimento</strong> acima.</p>
+          <div id="adminNextPeriodBox" class="admin-next-period-box">
+            <div>
+              <span class="eyebrow">Próximo ciclo</span>
+              <h3>Preparar o próximo trimestre</h3>
+              <p>Ao iniciar o próximo período, o trimestre atual ficará preservado no Histórico e o novo período começará com os pedidos fechados.</p>
+            </div>
+            <div class="admin-next-period-action">
+              <strong id="adminNextPeriodLabel">—</strong>
+              <button id="adminStartNextPeriodBtn" class="btn secondary" type="button">Iniciar próximo trimestre</button>
+            </div>
+          </div>
+        </section>
+
+        <section id="adminFinanceSection" class="panel admin-section admin-finance-section">
+          <div class="admin-section-head">
+            <div>
+              <span class="eyebrow">Financeiro</span>
+              <h2>Valores por Sede / Congregação</h2>
+              <p id="adminFinanceHelp">Cadastre os valores na seção <strong>Preços das revistas</strong> deste painel. Depois confira cada pedido para gerar o demonstrativo.</p>
+            </div>
+            <div id="adminPriceStatus" class="price-status-chip">—</div>
+          </div>
+          <div class="admin-table-wrap">
+            <table class="admin-table financial-table">
+              <thead>
+                <tr><th>Sede / Congregação</th><th>Exemplares</th><th>Valor</th><th>Situação</th></tr>
+              </thead>
+              <tbody id="adminFinanceBody"></tbody>
+              <tfoot>
+                <tr><th colspan="2">TOTAL CALCULADO</th><th id="adminFinancialCalculated">R$ 0,00</th><th></th></tr>
+                <tr><th colspan="2">TOTAL CONFERIDO</th><th id="adminFinancialConfirmed">R$ 0,00</th><th></th></tr>
+              </tfoot>
+            </table>
+          </div>
+        </section>
+
+        <section id="adminBetelSection" class="panel admin-section admin-betel-section">
+          <div class="admin-section-head">
+            <div>
+              <span class="eyebrow">Editora Betel</span>
+              <h2>Resumo consolidado por código</h2>
+              <p>Quantidades somadas da Sede e de todas as congregações para o pedido à editora.</p>
+            </div>
+          </div>
+          <div class="admin-table-wrap">
+            <table class="admin-table">
+              <thead>
+                <tr><th>Produto</th><th>Categoria</th><th>Código Betel</th><th>Qtd.</th></tr>
+              </thead>
+              <tbody id="adminBetelBody"></tbody>
+              <tfoot>
+                <tr><th colspan="3">TOTAL GERAL</th><th id="adminBetelTotal">0</th></tr>
+              </tfoot>
+            </table>
+          </div>
+        </section>
+      </section>
+    </section>
+
+  </main>
+
+  <footer class="footer">
+    <span>Escola Bíblica Dominical • AD Viçosa</span>
+    <button id="adminAccessBtn" class="footer-admin-link hidden" type="button">Área do Tesoureiro</button>
+  </footer>
+
+
+
+  <div id="adminOrderModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="adminOrderModalTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <span class="eyebrow">Detalhes do pedido</span>
+          <h2 id="adminOrderModalTitle">—</h2>
+        </div>
+        <button id="adminOrderModalClose" class="modal-close" type="button" aria-label="Fechar">×</button>
+      </div>
+      <div id="adminOrderMeta" class="review-meta"></div>
+      <div id="adminOrderFinancialStatus" class="financial-status-card"></div>
+      <div class="admin-table-wrap">
+        <table class="admin-table order-financial-table">
+          <thead><tr><th>Produto</th><th>Código Betel</th><th>Qtd.</th><th>Valor unit.</th><th>Subtotal</th></tr></thead>
+          <tbody id="adminOrderItems"></tbody>
+          <tfoot>
+            <tr><th colspan="4">TOTAL DO PEDIDO</th><th id="adminOrderFinancialTotal">—</th></tr>
+          </tfoot>
+        </table>
+      </div>
+      <div class="financial-modal-actions">
+        <button id="adminShareOrderPdfBtn" class="btn whatsapp" type="button">Enviar cópia do pedido ao responsável</button>
+        <button id="adminDownloadOrderPdfBtn" class="btn secondary" type="button">Baixar PDF do pedido</button>
+      </div>
+      <div class="financial-modal-actions">
+        <button id="adminConfirmFinancialBtn" class="btn primary" type="button">Conferir valores</button>
+        <a id="adminOrderWhatsappBtn" class="btn whatsapp" href="#" target="_blank" rel="noopener noreferrer">Enviar demonstrativo</a>
+        <button id="adminMarkSentBtn" class="btn secondary" type="button">Marcar como enviado</button>
+      </div>
+      <p class="financial-disclaimer">O PDF apresenta quantidades e valores. O demonstrativo financeiro é não fiscal.</p>
+    </div>
+  </div>
+
+  <div id="busyOverlay" class="busy-overlay hidden" role="status" aria-live="polite" aria-atomic="true">
+    <div class="busy-card">
+      <div class="busy-spinner" aria-hidden="true"><span></span></div>
+      <strong id="busyMessage">Carregando informações...</strong>
+      <span class="busy-subtitle">Aguarde um momento</span>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="js/jspdf.umd.min.js" integrity="sha512-plOdviVmws4Y3JAvbnpfKb2hVxKM1lCwsi3vmElYRj+tiDLffZ4FVUj5a8vyKJ9pIgl8JCAHEJ4D1iUKBecswg==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+  <script src="config.js?v=H4G"></script>
+  <script src="js/bridge.js?v=H4G"></script>
+  <script src="js/app.js?v=H4G"></script>
+</body>
+</html>
