@@ -13,36 +13,56 @@
     if(!/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(window.APP_CONFIG?.GAS_WEB_APP_URL||''))
       throw new Error('Endereço do Apps Script não configurado.');
   }
-  function connect(){
-    check();
-    if(connection)return connection;
+  // A ponte pública do Apps Script não precisa dos cookies das contas Google
+  // presentes no navegador. Em Chromium, tentamos um iframe isolado primeiro.
+  // O OAuth em si continua na janela principal e mantém todas as verificações.
+  function attemptConnection(isolated,waitMs){
     channel=randomHex().toUpperCase();
-    connection=new Promise((resolve,reject)=>{
-      const timeout=setTimeout(()=>{iframe?.remove();connection=null;peer=null;reject(new Error('O Apps Script não respondeu. Verifique a implantação e tente novamente.'));},25000);
-      const nonce=channel;
+    const nonce=channel;
+    return new Promise((resolve,reject)=>{
+      const frame=document.createElement('iframe');
+      iframe=frame;
+      let ready=false;
       function receive(e){
         if(!/^https:\/\/(?:[a-z0-9-]+-)?script\.googleusercontent\.com$/i.test(e.origin))return;
         const d=e.data;
         if(!d||d.channel!==nonce||nonce!==channel)return;
         if(d.type==='ebd:ready'&&!peer){
-          peer=e.source;peerOrigin=e.origin;clearTimeout(timeout);resolve();return;
+          peer=e.source;peerOrigin=e.origin;ready=true;clearTimeout(timeout);resolve();return;
         }
-        if(e.source!==peer||e.origin!==peerOrigin||!pending.has(d.id))return;
+        if(!ready||e.source!==peer||e.origin!==peerOrigin||!pending.has(d.id))return;
         const item=pending.get(d.id);
         pending.delete(d.id);clearTimeout(item.timer);
         if(d.type!=='ebd:result'||typeof d.result!=='string'){item.reject(new Error('Falha de comunicação com o Apps Script.'));return;}
         try{item.resolve(JSON.parse(d.result));}catch(_){item.reject(new Error('Resposta inválida do Apps Script.'));}
       }
+      const timeout=setTimeout(()=>{
+        window.removeEventListener('message',receive);frame.remove();
+        if(iframe===frame){iframe=null;peer=null;peerOrigin=null;}
+        reject(new Error('O Apps Script não respondeu. Confira sua conexão e tente novamente.'));
+      },waitMs);
       window.addEventListener('message',receive);
-      iframe=document.createElement('iframe');
-      iframe.title='Conexão segura com a AD Viçosa';
-      iframe.setAttribute('aria-hidden','true');
-      iframe.tabIndex=-1;
-      iframe.style.cssText='position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;border:0';
-      iframe.referrerPolicy='no-referrer';
-      iframe.src=window.APP_CONFIG.GAS_WEB_APP_URL+'?bridge='+channel;
-      document.body.append(iframe);
+      if(isolated)frame.credentialless=true;
+      frame.title='Conexão segura com a AD Viçosa';
+      frame.setAttribute('aria-hidden','true');
+      frame.tabIndex=-1;
+      frame.style.cssText='position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;border:0';
+      frame.referrerPolicy='no-referrer';
+      frame.src=window.APP_CONFIG.GAS_WEB_APP_URL+'?bridge='+nonce;
+      document.body.append(frame);
     });
+  }
+  function connect(){
+    check();
+    if(connection)return connection;
+    const supportsIsolation='credentialless' in document.createElement('iframe');
+    connection=(async()=>{
+      if(supportsIsolation){
+        try{await attemptConnection(true,12000);return;}
+        catch(_){ /* Compatibilidade: tentar a ponte normal antes de enviar RPC. */ }
+      }
+      await attemptConnection(false,25000);
+    })().catch(e=>{connection=null;throw e;});
     return connection;
   }
   async function request(data){

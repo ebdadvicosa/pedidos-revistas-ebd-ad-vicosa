@@ -186,7 +186,15 @@
     el('registrationPhone').addEventListener('input',e=>{e.target.value=formatPhone(e.target.value);});
     el('refreshAccessBtn').addEventListener('click',()=>location.reload());
     el('shareGeneralLink').addEventListener('click',()=>{window.open('https://wa.me/?text='+encodeURIComponent('Paz do Senhor! Acesse os pedidos de revistas da EBD AD Viçosa: '+location.origin+location.pathname+' . Entre com Google e informe o código da sua congregação no primeiro acesso.'),'_blank','noopener,noreferrer');});
-    el('googleLoginBtn').addEventListener('click',async()=>{const b=el('googleLoginBtn');b.disabled=true;try{await EBD_AUTH.begin();}catch(e){el('loginMessage').textContent=e.message;b.disabled=false;}});
+    el('googleLoginBtn').addEventListener('click',async()=>{
+      const b=el('googleLoginBtn'),message=el('loginMessage'),original=b.innerHTML;
+      if(b.disabled)return;
+      b.disabled=true;
+      b.textContent='Conectando ao Google...';
+      message.textContent='Aguarde a conexão segura. A seleção da conta Google será aberta em seguida.';
+      try{await EBD_AUTH.begin();}
+      catch(e){message.textContent=e.message||'Não foi possível conectar. Tente novamente.';b.disabled=false;b.innerHTML=original;}
+    });
     el('goProductsBtn').addEventListener('click', continueFromIdentification);
 
     el('goReviewBtn').addEventListener('click', () => {
