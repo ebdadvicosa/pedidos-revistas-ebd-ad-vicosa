@@ -2,6 +2,7 @@
   'use strict';
   const ORIGIN='https://ebdadvicosa.github.io', PATH='/pedidos-revistas-ebd-ad-vicosa/';
   const TOKEN='ebd-h4g.session', VERIFIER='ebd-h4g.verifier';
+  const DIRECT='ebd-h4gd.pending.', TTL=600000;
   const hex=b=>Array.from(b,x=>x.toString(16).padStart(2,'0')).join('');
   const randomHex=()=>hex(crypto.getRandomValues(new Uint8Array(32)));
   const isToken=v=>typeof v==='string'&&/^[A-F0-9]{64}$/.test(v);
@@ -75,8 +76,52 @@
       catch(e){clearTimeout(timer);pending.delete(id);reject(e);}
     });
   }
+  function directStores(){const result=[sessionStorage];try{result.push(localStorage);}catch(_){}return result;}
+  function cleanupDirect(){
+    for(const storage of directStores()){
+      try{
+        for(let i=storage.length-1;i>=0;i--){
+          const key=storage.key(i);if(!key||!key.startsWith(DIRECT))continue;
+          let p;try{p=JSON.parse(storage.getItem(key));}catch(_){}
+          if(!p||!Number.isFinite(p.created)||Date.now()-p.created>TTL||p.created>Date.now())storage.removeItem(key);
+        }
+      }catch(_){}
+    }
+  }
+  function saveDirect(state,verifier){
+    cleanupDirect();
+    const key=DIRECT+state,value=JSON.stringify({verifier,created:Date.now()});
+    sessionStorage.setItem(key,value);
+    try{localStorage.setItem(key,value);}catch(_){}
+  }
+  function takeDirect(state){
+    if(!isToken(state))return null;
+    const key=DIRECT+state;let result=null;
+    for(const storage of directStores()){
+      try{
+        const raw=storage.getItem(key);storage.removeItem(key);
+        const p=JSON.parse(raw);
+        if(p&&/^[a-f0-9]{64}$/.test(p.verifier)&&Number.isFinite(p.created)&&Date.now()-p.created<=TTL&&p.created<=Date.now())result=result||p.verifier;
+      }catch(_){}
+    }
+    return result;
+  }
   async function initialize(){
     check();
+    const direct=new URLSearchParams(window.__ebdOAuthQuery||location.search||'');
+    delete window.__ebdOAuthQuery;
+    if(direct.has('code')||direct.has('state')||direct.has('error')){
+      history.replaceState(null,'',location.pathname);
+      const state=direct.get('state'),verifier=takeDirect(state);
+      sessionStorage.removeItem(TOKEN);
+      if(direct.has('error'))return {ok:false,message:'Entrada cancelada ou não autorizada. Tente novamente.'};
+      if(!verifier||!direct.get('code')||direct.getAll('state').length!==1||direct.getAll('code').length!==1)return {ok:false,message:'Entrada expirada. Inicie novamente pelo aplicativo.'};
+      const r=await request({action:'loginCompleteDirect',state,code:direct.get('code'),verifier});
+      if(!r.ok||!isToken(r.token))return {ok:false,message:r.message||'Não foi possível entrar.'};
+      sessionStorage.setItem(TOKEN,r.token);
+      return {ok:true};
+    }
+    cleanupDirect();
     const params=new URLSearchParams(location.hash.slice(1));
     if(params.has('ticket')||params.has('login')){
       history.replaceState(null,'',location.pathname);
@@ -95,13 +140,15 @@
     check();
     const verifier=randomHex();
     const challenge=hex(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier))));
-    sessionStorage.setItem(VERIFIER,verifier);
-    const r=await request({action:'loginBegin',challenge});
+    const r=await request({action:'loginBeginDirect',challenge});
     if(!r.ok)throw new Error(r.message);
     const url=new URL(r.url);
     if(url.origin!=='https://accounts.google.com'||url.pathname!=='/o/oauth2/v2/auth')throw new Error('Endereço de autenticação inválido.');
+    const state=url.searchParams.get('state');
+    if(!isToken(state)||url.searchParams.get('redirect_uri')!==ORIGIN+PATH)throw new Error('Retorno Google não configurado corretamente.');
+    saveDirect(state,verifier);
     location.assign(url.href);
   }
-  function clear(){sessionStorage.removeItem(TOKEN);sessionStorage.removeItem(VERIFIER);}
+  function clear(){sessionStorage.removeItem(TOKEN);sessionStorage.removeItem(VERIFIER);for(const storage of directStores()){try{for(let i=storage.length-1;i>=0;i--){const k=storage.key(i);if(k&&k.startsWith(DIRECT))storage.removeItem(k);}}catch(_){}}}
   window.EBD_AUTH=Object.freeze({initialize,begin,request,clear});
 })();
