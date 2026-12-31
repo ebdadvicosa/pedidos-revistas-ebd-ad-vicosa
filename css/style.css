@@ -2923,3 +2923,23 @@ body.app-busy {
 .h4-record p{margin:6px 0 10px}
 .h4-record button{margin:4px 8px 0 0}
 #userForm,#historyUnit{margin:16px 0}
+
+/* H4.2 — cadastro e conferência */
+.h42-register{max-width:650px;margin:24px auto;padding:clamp(18px,4vw,32px)}
+.h42-register h1{font-size:clamp(1.5rem,4vw,2rem)}
+.h42-register .form-grid{margin-top:22px}
+.h42-error{color:#b42340;font-weight:700;min-height:1em}
+.h42-admin-block{background:#f6fbfc;border:1px solid #d5e8ed;border-radius:16px;padding:18px;margin:16px 0}
+.h42-admin-block h2{font-size:1.2rem;margin:0 0 8px}
+.h42-admin-block summary{cursor:pointer;color:#164d69;font-weight:800;padding:5px 0}
+.h42-count{display:inline-block;padding:2px 10px;border-radius:999px;background:#fff0ce;color:#775017;font-size:.82em}
+.h42-request{padding:14px 0;overflow-wrap:anywhere}
+.h42-request .actions{flex-wrap:wrap}
+.h42-code-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;align-items:center;gap:8px;padding:12px 0;border-bottom:1px solid #dbe7ed}
+.h42-code-row span{font-size:.88rem;color:#145673;overflow-wrap:anywhere}
+.h42-draft-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid #dbe7ed}
+.h42-draft-row span{min-width:0;overflow-wrap:anywhere}
+.h42-draft-row small{display:block;color:#4b6679;margin-top:4px}
+.h42-draft-row input{width:78px;flex:none;padding:8px;border:1px solid #a6c4d2;border-radius:10px;text-align:center;font-size:1rem}
+.h42-draft-total{font-weight:800;color:#145673;padding:12px 0}
+@media(max-width:460px){.h42-code-row{grid-template-columns:1fr auto}.h42-code-row strong{grid-column:1/-1}}

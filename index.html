@@ -30,7 +30,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Pedidos EBD">
-  <link rel="stylesheet" href="css/style.css?v=H4G">
+  <link rel="stylesheet" href="css/style.css?v=H42">
 </head>
 <body class="splash-active">
   <div id="splashScreen" class="splash-screen" role="presentation" aria-hidden="true">
@@ -53,7 +53,7 @@
       <img src="img/logo-ad-vicosa.png?v=2.8.0" alt="AD Viçosa Madureira" class="brand-logo">
       <div class="brand-title">
         <strong>Pedidos de Revistas EBD</strong>
-        <span class="homologacao-label">HOMOLOGAÇÃO H4.1</span>
+        <span class="homologacao-label">HOMOLOGAÇÃO H4.2</span>
       </div>
     </button>
   </header>
@@ -65,9 +65,35 @@
     </div>
     <section id="loginView" class="panel centered hidden h4-login">
       <h1>Entrar no aplicativo</h1>
-      <p id="loginMessage">Use a conta Google cadastrada pela tesouraria.</p>
+      <p id="loginMessage">Use sua conta Google. No primeiro acesso, solicite o vínculo com a congregação.</p>
       <button type="button" id="googleLoginBtn" class="btn h4-google"><span class="h4-google-mark" aria-hidden="true">G</span> Entrar com Google</button>
       <p class="muted">Acesso exclusivo aos responsáveis autorizados e tesoureiros.</p>
+    </section>
+    <section id="registrationView" class="panel hidden h42-register">
+      <h1>Cadastre-se como responsável</h1>
+      <p>Confirme seus dados e informe o código da congregação.</p>
+      <form id="registrationForm" class="form-grid">
+        <label class="field full"><span>Conta Google</span><input id="registrationEmail" type="email" readonly></label>
+        <label class="field full"><span>Nome completo</span><input id="registrationName" type="text" autocomplete="name" maxlength="100" required></label>
+        <label class="field full"><span>Telefone / WhatsApp</span><input id="registrationPhone" type="tel" autocomplete="tel" inputmode="tel" maxlength="20" placeholder="(31) 99999-9999" required></label>
+        <label class="field full"><span>Código da congregação</span><input id="registrationCode" type="text" autocomplete="off" maxlength="100" required><small id="registrationExample"></small></label>
+        <p class="muted full">Seus dados serão utilizados pela tesouraria para conferir sua identidade e gerenciar os pedidos de revistas. O acesso é liberado após aprovação.</p>
+        <button id="registrationSubmit" class="btn primary full" type="submit">Solicitar acesso</button>
+      </form>
+      <p id="registrationError" class="h42-error" role="alert"></p>
+    </section>
+    <section id="pendingAccessView" class="panel hidden h42-register">
+      <div class="status-icon" aria-hidden="true">⏳</div>
+      <h1 id="pendingAccessTitle">Aguardando aprovação</h1>
+      <p id="pendingAccessMessage"></p>
+      <div class="actions"><button id="refreshAccessBtn" class="btn primary" type="button">Atualizar situação</button></div>
+      <div id="pendingDraft" class="hidden">
+        <hr>
+        <h2>Prepare seu rascunho</h2>
+        <p>As quantidades ficam nesta aba até a aprovação. Nenhum pedido será enviado agora.</p>
+        <div id="draftCatalog"></div>
+        <p id="draftTotal" class="h42-draft-total"></p>
+      </div>
     </section>
     <section id="historyView" class="panel hidden">
       <div class="actions"><button id="historyBack" class="btn secondary compact">← Voltar</button></div>
@@ -78,6 +104,19 @@
     <section id="usersView" class="panel hidden">
       <button id="usersBack" class="btn secondary compact">← Voltar ao painel</button>
       <h1>Gerenciar usuários</h1>
+      <section class="h42-admin-block">
+        <h2>Solicitações de acesso <span id="accessPendingCount" class="h42-count">0</span></h2>
+        <p>Confira o nome e o WhatsApp antes de aprovar a congregação.</p>
+        <div id="accessRequests"></div>
+      </section>
+      <details class="h42-admin-block">
+        <summary>Códigos das congregações</summary>
+        <p>Compartilhe o link geral e informe o código correspondente. O código identifica a congregação; não é uma senha.</p>
+        <button id="shareGeneralLink" class="btn whatsapp compact" type="button">Compartilhar link geral no WhatsApp</button>
+        <div id="congregationCodes"></div>
+      </details>
+      <details class="h42-admin-block" id="manualUserDetails">
+        <summary>Cadastro manual ou edição de acesso</summary>
       <form id="userForm" class="form-grid">
         <label class="field full"><span>E-mail Google</span><input id="userEmail" type="email" required maxlength="254" placeholder="usuario@gmail.com"></label>
         <label class="field"><span>Perfil</span><select id="userRole"><option value="RESPONSAVEL">Responsável da congregação</option><option value="TESOUREIRO">Tesoureiro</option></select></label>
@@ -85,6 +124,8 @@
         <label class="field"><span><input type="checkbox" id="userActive" checked> Acesso ativo</span></label>
         <button id="userSave" class="btn primary" type="submit">Salvar acesso</button>
       </form>
+      </details>
+      <h2>Usuários cadastrados</h2>
       <div id="userList"></div>
     </section>
     <section id="auditView" class="panel hidden">
@@ -571,8 +612,8 @@
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
   <script src="js/jspdf.umd.min.js" integrity="sha512-plOdviVmws4Y3JAvbnpfKb2hVxKM1lCwsi3vmElYRj+tiDLffZ4FVUj5a8vyKJ9pIgl8JCAHEJ4D1iUKBecswg==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-  <script src="config.js?v=H4G"></script>
-  <script src="js/bridge.js?v=H4G"></script>
-  <script src="js/app.js?v=H4G"></script>
+  <script src="config.js?v=H42"></script>
+  <script src="js/bridge.js?v=H42"></script>
+  <script src="js/app.js?v=H42"></script>
 </body>
 </html>

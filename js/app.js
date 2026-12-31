@@ -3,6 +3,7 @@
 
   const TESOURARIA_WHATSAPP = '5531988636425';
   const isAdmin = () => state.boot?.usuario?.perfil === 'TESOUREIRO';
+  const isApproved = () => ['TESOUREIRO','RESPONSAVEL'].includes(state.boot?.usuario?.perfil);
 
   const state = {
     boot: null,
@@ -50,11 +51,12 @@
         if (['AUTH_REQUIRED','FORBIDDEN'].includes(boot?.code)) {showLogin(boot?.code==='FORBIDDEN'?boot.message:'');return;}
         throw new Error(boot?.message || 'Não foi possível carregar o sistema.');
       }
-      if (boot.versao !== '2.1') throw new Error('Atualize o Apps Script para V2.1 antes de usar H4 GitHub.');
+      if (boot.versao !== '2.1' || boot.revisao !== '2.2') throw new Error('Aguarde a atualização do Apps Script para a H4.2.');
       state.boot = boot;
       state.quantities = {};
-      renderBoot();
       renderIdentity();
+      if(!isApproved()){renderRegistration();return;}
+      renderBoot();
       if (isAdmin()) await openAdmin();
     } catch (error) {
       console.error(error);
@@ -97,20 +99,76 @@
     el('accountBar').classList.add('hidden');
     el('adminAccessBtn').classList.add('hidden');
     const status=new URLSearchParams(location.search).get('login');
-    el('loginMessage').textContent=message||(status==='nao_autorizado'?'Conta não autorizada. Solicite o cadastro à tesouraria.':status==='falhou'?'Não foi possível entrar. Tente novamente.':'Use a conta Google cadastrada pela tesouraria.');
+    el('loginMessage').textContent=message||(status==='nao_autorizado'?'Conta não autorizada. Solicite o cadastro à tesouraria.':status==='falhou'?'Não foi possível entrar. Tente novamente.':'Use sua conta Google. No primeiro acesso, solicite o vínculo com a congregação.');
     showOnly('loginView');
   }
   function renderIdentity(){
     const u=state.boot.usuario;
     el('accountBar').classList.remove('hidden');
     el('accountEmail').textContent=u.email;
-    el('accountRole').textContent=isAdmin()?'Tesoureiro':(state.boot.unidades[0]?.nome||'Responsável');
+    el('accountRole').textContent=isAdmin()?'Tesoureiro':isApproved()?(state.boot.unidades[0]?.nome||'Responsável'):'Cadastro de responsável';
+    el('historyBtn').classList.toggle('hidden',!isApproved());
     el('adminAccessBtn').classList.toggle('hidden',!isAdmin());
   }
   function applyUnit(){
     if(state.boot?.usuario?.perfil==='RESPONSAVEL'){
       el('unitSelect').value=state.boot.usuario.unidadeId;el('unitSelect').disabled=true;
     }
+  }
+  function fillProfile(){
+    if(state.boot?.usuario?.perfil!=='RESPONSAVEL')return;
+    el('responsibleInput').value=state.boot.usuario.nome||'';
+    el('phoneInput').value=formatPhone(state.boot.usuario.telefone||'');
+  }
+  function draftKey(){return 'ebd-h42.draft:'+state.boot?.usuario?.email;}
+  function draftRead(){
+    try{
+      const d=JSON.parse(sessionStorage.getItem(draftKey())||'null'),u=state.boot.usuario,p=state.boot.configuracao;
+      return d&&d.ano===p.ano&&d.trimestre===p.trimestre&&d.unidade===u.unidadeId?d.quantidades||{}:{};
+    }catch(_){return {};}
+  }
+  function draftStore(quantidades){
+    const p=state.boot.configuracao,u=state.boot.usuario;
+    try{sessionStorage.setItem(draftKey(),JSON.stringify({ano:p.ano,trimestre:p.trimestre,unidade:u.unidadeId,quantidades}));}catch(_){}
+  }
+  function draftClear(){try{if(state.boot?.usuario?.email)sessionStorage.removeItem(draftKey());}catch(_){}}
+  function renderRegistration(){
+    const u=state.boot.usuario;
+    if(u.perfil==='CADASTRO'){
+      el('registrationEmail').value=u.email;
+      el('registrationName').value=u.nome||'';
+      el('registrationExample').textContent='Exemplo: ARAPONGA'+state.boot.configuracao.ano+'. Informe sua própria congregação.';
+      el('registrationError').textContent='';
+      showOnly('registrationView');return;
+    }
+    const pending=u.perfil==='PENDENTE',name=state.boot.unidades[0]?.nome||'congregação solicitada';
+    el('pendingAccessTitle').textContent=pending?'Aguardando aprovação':'Acesso não aprovado';
+    el('pendingAccessMessage').textContent=pending?'Sua solicitação para '+name+' foi recebida. A tesouraria irá conferir seu cadastro.':'Sua solicitação não foi aprovada. Entre em contato com a tesouraria para orientação.';
+    el('pendingDraft').classList.toggle('hidden',!pending);
+    showOnly('pendingAccessView');
+    if(pending)renderDraftCatalog();
+  }
+  async function submitRegistration(e){
+    e.preventDefault();const b=el('registrationSubmit');b.disabled=true;el('registrationError').textContent='';
+    try{
+      const r=await apiRequest({action:'solicitarAcesso',requestId:createRequestId(),nome:el('registrationName').value,telefone:el('registrationPhone').value,codigo:el('registrationCode').value});
+      if(!r.ok)throw new Error(r.message);
+      location.reload();
+    }catch(e){el('registrationError').textContent=e.message||'Não foi possível solicitar acesso.';}
+    finally{b.disabled=false;}
+  }
+  function renderDraftCatalog(){
+    const t=el('draftCatalog'),products=state.boot.produtos||[],quantities=draftRead();t.replaceChildren();
+    const update=()=>{const total=products.reduce((n,p)=>n+(Number(quantities[p.id])||0),0);el('draftTotal').textContent=total+' exemplar(es) no rascunho';draftStore(quantities);};
+    for(const p of products){
+      const row=document.createElement('label');row.className='h42-draft-row';
+      const name=document.createElement('span');name.textContent=p.nome;
+      const price=document.createElement('small');price.textContent=typeof p.valorUnitario==='number'?formatCurrency(p.valorUnitario):'Preço pendente';name.append(price);
+      const input=document.createElement('input');input.type='number';input.min='0';input.max='9999';input.step='1';input.inputMode='numeric';input.setAttribute('aria-label','Quantidade de '+p.nome);input.value=String(Math.max(0,Math.min(9999,parseInt(quantities[p.id],10)||0)));
+      input.addEventListener('input',()=>{quantities[p.id]=Math.max(0,Math.min(9999,parseInt(input.value,10)||0));update();});
+      input.addEventListener('change',()=>{input.value=String(quantities[p.id]||0);});
+      row.append(name,input);t.append(row);
+    }update();
   }
   async function apiRequest(data){
     const result=await EBD_AUTH.request(data);
@@ -120,10 +178,14 @@
     return result;
   }
   async function logout(){
-    try{const r=await apiRequest({action:'logout'});if(!r.ok)throw new Error(r.message);EBD_AUTH.clear();location.replace(location.pathname);}
+    try{const r=await apiRequest({action:'logout'});if(!r.ok)throw new Error(r.message);draftClear();EBD_AUTH.clear();location.replace(location.pathname);}
     catch(e){toast('Não foi possível encerrar a sessão. Tente novamente.',true);}
   }
   function bindEvents() {
+    el('registrationForm').addEventListener('submit',submitRegistration);
+    el('registrationPhone').addEventListener('input',e=>{e.target.value=formatPhone(e.target.value);});
+    el('refreshAccessBtn').addEventListener('click',()=>location.reload());
+    el('shareGeneralLink').addEventListener('click',()=>{window.open('https://wa.me/?text='+encodeURIComponent('Paz do Senhor! Acesse os pedidos de revistas da EBD AD Viçosa: '+location.origin+location.pathname+' . Entre com Google e informe o código da sua congregação no primeiro acesso.'),'_blank','noopener,noreferrer');});
     el('googleLoginBtn').addEventListener('click',async()=>{const b=el('googleLoginBtn');b.disabled=true;try{await EBD_AUTH.begin();}catch(e){el('loginMessage').textContent=e.message;b.disabled=false;}});
     el('goProductsBtn').addEventListener('click', continueFromIdentification);
 
@@ -256,8 +318,11 @@
       .join('');
 
     applyUnit();
-    produtos.forEach(product => { state.quantities[product.id] = 0; });
+    fillProfile();
+    const savedDraft=draftRead();
+    produtos.forEach(product => { state.quantities[product.id] = Math.max(0,Math.min(9999,parseInt(savedDraft[product.id],10)||0)); });
     renderCatalog(produtos);
+    syncQuantityInputs();
 
     if (!configuracao.pedidosAbertos) {
       el('closedMessage').textContent = configuracao.dataLimite
@@ -330,6 +395,7 @@
     state.existingOrder = null;
     state.unitHasExistingOrder = false;
     state.lastSubmittedOrder = null;
+    draftClear();
     el('editProtocolInput').value = '';
     el('editOrderPanel').classList.add('hidden');
     el('existingOrderBanner').classList.add('hidden');
@@ -338,6 +404,7 @@
     applyUnit();
     el('responsibleInput').value = '';
     el('phoneInput').value = '';
+    fillProfile();
     Object.keys(state.quantities).forEach(id => { state.quantities[id] = 0; });
     syncQuantityInputs();
     toast('Alteração cancelada. Você pode fazer um novo pedido normalmente.');
@@ -487,20 +554,59 @@
       });
     }catch(e){target.textContent=e.message||'Não foi possível carregar os pedidos.';}
   }
-  let usuariosH4=[];
+  let usuariosH4=[],solicitacoesH42=[],unidadesH42=[];
+  function renderUsersResult(r){
+    usuariosH4=r.usuarios||[];solicitacoesH42=r.solicitacoes||[];unidadesH42=r.unidades||[];
+    el('userUnit').innerHTML=unidadesH42.map(u=>`<option value="${escapeHtml(u.id)}">${escapeHtml(u.nome)}</option>`).join('');
+    renderUsers();renderRequests();renderCodes();
+  }
   async function openUsers(){
     if(!isAdmin())return;
-    showOnly('usersView');
-    try{const r=await apiRequest({action:'adminUsuarios'});if(!r.ok)throw new Error(r.message);usuariosH4=r.usuarios;el('userUnit').innerHTML=r.unidades.map(u=>`<option value="${escapeHtml(u.id)}">${escapeHtml(u.nome)}</option>`).join('');renderUsers();}catch(e){toast(e.message,true);}
+    showOnly('usersView');el('accessRequests').textContent='Carregando...';
+    try{const r=await apiRequest({action:'adminUsuarios'});if(!r.ok)throw new Error(r.message);renderUsersResult(r);}catch(e){el('accessRequests').textContent=e.message;}
   }
+  function nameForUnit(id){return unidadesH42.find(x=>x.id===id)?.nome||id||'Sem congregação';}
   function renderUsers(){
     const t=el('userList');t.replaceChildren();
-    usuariosH4.forEach(u=>{const row=document.createElement('div');row.className='h4-record';const name=document.createElement('strong');name.textContent=u.email;const detail=document.createElement('p');detail.textContent=(u.perfil==='TESOUREIRO'?'Tesoureiro':state.boot.unidades.find(x=>x.id===u.unidadeId)?.nome||u.unidadeId)+' • '+(u.ativo?'Ativo':'Inativo');const b=document.createElement('button');b.className='btn secondary compact';b.dataset.email=u.email;b.textContent='Editar acesso';row.append(name,detail,b);t.append(row);});
+    usuariosH4.forEach(u=>{const row=document.createElement('div');row.className='h4-record';const name=document.createElement('strong');name.textContent=u.nome||u.email;const detail=document.createElement('p');detail.textContent=[u.nome?u.email:'',u.telefone?formatPhone(u.telefone):'',u.perfil==='TESOUREIRO'?'Tesoureiro':nameForUnit(u.unidadeId),u.ativo?'Ativo':'Bloqueado'].filter(Boolean).join(' • ');const b=document.createElement('button');b.className='btn secondary compact';b.dataset.email=u.email;b.textContent='Editar acesso';row.append(name,detail,b);t.append(row);});
   }
-  function editUser(email){const u=usuariosH4.find(x=>x.email===email);if(!u)return;el('userEmail').value=u.email;el('userRole').value=u.perfil;el('userUnit').value=u.unidadeId||state.boot.unidades[0].id;el('userUnit').disabled=u.perfil==='TESOUREIRO';el('userActive').checked=u.ativo;el('userEmail').focus();}
+  function renderRequests(){
+    const t=el('accessRequests');t.replaceChildren();
+    const pend=solicitacoesH42.filter(r=>r.situacao==='PENDENTE');
+    el('accessPendingCount').textContent=String(pend.length);
+    el('adminUsersBtn').textContent=pend.length?'Gerenciar usuários ('+pend.length+' pendente'+(pend.length===1?'':'s')+')':'Gerenciar usuários';
+    if(!solicitacoesH42.length){const p=document.createElement('p');p.className='muted';p.textContent='Nenhuma solicitação de acesso.';t.append(p);return;}
+    for(const r of solicitacoesH42){
+      const row=document.createElement('article');row.className='h4-record h42-request';
+      const title=document.createElement('strong');title.textContent=r.nome||r.email;
+      const unit=document.createElement('p');unit.textContent=nameForUnit(r.unidadeId)+' • '+r.situacao;
+      const info=document.createElement('p');info.textContent=[r.email,formatPhone(r.telefone),formatDateTime(r.solicitadoEm)].filter(Boolean).join(' • ');
+      row.append(title,unit,info);
+      if(r.situacao==='PENDENTE'){
+        const actions=document.createElement('div');actions.className='actions';
+        if(/^\d{10,11}$/.test(String(r.telefone))){const w=document.createElement('a');w.className='btn whatsapp compact';w.textContent='Conferir no WhatsApp';w.href='https://wa.me/55'+r.telefone+'?text='+encodeURIComponent('Paz do Senhor, '+r.nome+'! Estamos conferindo seu cadastro como responsável por '+nameForUnit(r.unidadeId)+' para os pedidos de revistas da EBD.');w.target='_blank';w.rel='noopener noreferrer';actions.append(w);}
+        for(const [label,decisao,cls] of [['Aprovar','APROVAR','primary'],['Rejeitar','REJEITAR','secondary']]){
+          const b=document.createElement('button');b.type='button';b.className='btn '+cls+' compact';b.textContent=label;
+          b.onclick=async()=>{if(!window.confirm(label+' a solicitação de '+r.nome+' para '+nameForUnit(r.unidadeId)+'?'))return;actions.querySelectorAll('button').forEach(x=>x.disabled=true);try{const result=await apiRequest({action:'adminDecidirAcesso',requestId:createRequestId(),email:r.email,decisao});if(!result.ok)throw new Error(result.message);renderUsersResult(result);toast('Solicitação atualizada.');}catch(e){toast(e.message,true);actions.querySelectorAll('button').forEach(x=>x.disabled=false);}};actions.append(b);
+        }row.append(actions);
+      }t.append(row);
+    }
+  }
+  function renderCodes(){
+    const t=el('congregationCodes');t.replaceChildren();
+    for(const u of unidadesH42){
+      if(!u.codigo)continue;
+      const row=document.createElement('div');row.className='h42-code-row';
+      const name=document.createElement('strong');name.textContent=u.nome;
+      const code=document.createElement('span');code.textContent=u.codigo;
+      const b=document.createElement('button');b.type='button';b.className='btn secondary compact';b.textContent='Copiar';b.onclick=async()=>{try{await copyText(u.codigo);toast('Código copiado.');}catch(e){toast('Selecione o código para copiar.',true);}};
+      row.append(name,code,b);t.append(row);
+    }
+  }
+  function editUser(email){const u=usuariosH4.find(x=>x.email===email);if(!u)return;el('manualUserDetails').open=true;el('userEmail').value=u.email;el('userRole').value=u.perfil;el('userUnit').value=u.unidadeId||unidadesH42[0]?.id||'';el('userUnit').disabled=u.perfil==='TESOUREIRO';el('userActive').checked=u.ativo;el('userEmail').focus();}
   async function saveUser(e){
     e.preventDefault();const b=el('userSave');b.disabled=true;
-    try{const r=await apiRequest({action:'adminSalvarUsuario',requestId:createRequestId(),email:el('userEmail').value,perfil:el('userRole').value,unidadeId:el('userUnit').value,ativo:el('userActive').checked});if(!r.ok)throw new Error(r.message);usuariosH4=r.usuarios;renderUsers();el('userForm').reset();el('userUnit').disabled=false;toast('Acesso salvo.');}catch(e){toast(e.message,true);}finally{b.disabled=false;}
+    try{const r=await apiRequest({action:'adminSalvarUsuario',requestId:createRequestId(),email:el('userEmail').value,perfil:el('userRole').value,unidadeId:el('userUnit').value,ativo:el('userActive').checked});if(!r.ok)throw new Error(r.message);renderUsersResult(r);el('userForm').reset();el('userUnit').disabled=false;toast('Acesso salvo.');}catch(e){toast(e.message,true);}finally{b.disabled=false;}
   }
   async function openAudit(){
     if(!isAdmin())return;showOnly('auditView');const t=el('auditList');t.textContent='Carregando...';
@@ -633,6 +739,7 @@
     try {
       const confirmation=await apiRequest(payload);
       if(!confirmation?.ok){const error=new Error(confirmation?.message||'Não foi possível enviar o pedido.');error.code=confirmation?.code;throw error;}
+      draftClear();
       showSuccess(confirmation);
     } catch (error) {
       console.error(error);
@@ -1015,20 +1122,25 @@
   }
 
   function hasPublicDraft() {
-    if (!state.boot) return false;
+    if (!isApproved()) return false;
+    const u=state.boot.usuario;
+    const defaultUnit=u.perfil==='RESPONSAVEL'?u.unidadeId:'';
+    const defaultName=u.perfil==='RESPONSAVEL'?(u.nome||''):'';
+    const defaultPhone=u.perfil==='RESPONSAVEL'?formatPhone(u.telefone||''):'';
     return Boolean(
       state.currentStep > 1 ||
       state.editProtocol ||
       state.lastSubmittedOrder ||
-      el('unitSelect')?.value ||
-      el('responsibleInput')?.value?.trim() ||
-      el('phoneInput')?.value?.trim() ||
+      (el('unitSelect')?.value||'') !== defaultUnit ||
+      (el('responsibleInput')?.value?.trim()||'') !== defaultName ||
+      (el('phoneInput')?.value?.trim()||'') !== defaultPhone ||
       getTotal() > 0 ||
       !el('editOrderPanel')?.classList.contains('hidden')
     );
   }
 
   function returnToHome(options = {}) {
+    if(!isApproved()){location.reload();return;}
     const skipConfirm = Boolean(options && options.skipConfirm);
     const adminVisible = !el('adminView')?.classList.contains('hidden');
 
@@ -1053,6 +1165,7 @@
   }
 
   function resetApp() {
+    draftClear();
     state.existingOrder = null;
     state.editProtocol = '';
     state.unitHasExistingOrder = false;
@@ -1064,6 +1177,7 @@
     applyUnit();
     el('responsibleInput').value = '';
     el('phoneInput').value = '';
+    fillProfile();
     el('editProtocolInput').value = '';
     el('editOrderPanel').classList.add('hidden');
     el('existingOrderBanner').classList.add('hidden');
@@ -1142,6 +1256,7 @@
       sheetLink.classList.add('hidden');
     }
 
+    const count=Number(data.solicitacoesPendentes||0);el('adminUsersBtn').textContent=count?'Gerenciar usuários ('+count+' pendente'+(count===1?'':'s')+')':'Gerenciar usuários';
     const p = data.periodo;
     const periodoLabel = `${ordinal(p.trimestre)} Trimestre de ${p.ano}`;
     el('adminPeriodLabel').textContent = periodoLabel;
@@ -2075,7 +2190,7 @@
   }
 
   function showOnly(viewId) {
-    ['loadingView', 'setupView', 'closedView', 'appView', 'adminView','loginView','historyView','usersView','auditView'].forEach(id => {
+    ['loadingView', 'setupView', 'closedView', 'appView', 'adminView','loginView','historyView','usersView','auditView','registrationView','pendingAccessView'].forEach(id => {
       el(id).classList.toggle('hidden', id !== viewId);
     });
   }
