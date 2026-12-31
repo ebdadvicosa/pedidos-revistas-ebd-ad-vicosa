@@ -43,6 +43,7 @@
     @media (max-width: 370px) { .pwa-install-row { flex-wrap: wrap; } #pwaInstallBtn { width: 100%; } }
     @media (display-mode: standalone), (display-mode: fullscreen), (display-mode: minimal-ui) { #pwaInstallPanel { display: none !important; } }
   </style>
+  <link rel="stylesheet" href="css/tutoriais.css?v=1">
   <script defer src="js/instalar-app.js?v=1"></script>
 </head>
 <body class="splash-active">
@@ -82,13 +83,14 @@
     </section>
     <div id="accountBar" class="panel h4-account hidden">
       <div><strong id="accountRole"></strong><small id="accountEmail"></small></div>
-      <div class="actions"><button id="historyBtn" type="button" class="btn secondary compact">Meus pedidos</button><button id="accountLogout" type="button" class="btn secondary compact">Sair</button></div>
+      <div class="actions"><button id="historyBtn" type="button" class="btn secondary compact">Meus pedidos</button><button type="button" class="btn secondary compact" data-tutorial="responsavel">Como fazer pedido</button><button id="accountLogout" type="button" class="btn secondary compact">Sair</button></div>
     </div>
     <section id="loginView" class="panel centered hidden h4-login">
       <h1>Entrar no aplicativo</h1>
       <p id="loginMessage">Use sua conta Google. No primeiro acesso, solicite o vínculo com a congregação.</p>
       <button type="button" id="googleLoginBtn" class="btn h4-google"><span class="h4-google-mark" aria-hidden="true">G</span> Entrar com Google</button>
       <p class="muted">Acesso exclusivo aos responsáveis autorizados e tesoureiros.</p>
+      <div class="tutorial-login-action"><button type="button" class="btn secondary" data-tutorial="responsavel">Como fazer meu pedido?</button></div>
     </section>
     <section id="registrationView" class="panel hidden h42-register">
       <h1>Cadastre-se como responsável</h1>
@@ -125,6 +127,7 @@
     <section id="usersView" class="panel hidden">
       <button id="usersBack" class="btn secondary compact">← Voltar ao painel</button>
       <h1>Gerenciar usuários</h1>
+      <button type="button" class="btn secondary compact" data-tutorial="tesoureiro">Tutorial do tesoureiro</button>
       <section class="h42-admin-block">
         <h2>Solicitações de acesso <span id="accessPendingCount" class="h42-count">0</span></h2>
         <p>Confira o nome e o WhatsApp antes de aprovar a congregação.</p>
@@ -366,6 +369,7 @@
           <div class="admin-head-actions">
             <a id="adminSheetLink" class="btn secondary compact hidden" target="_blank" rel="noopener noreferrer">Abrir planilha</a>
             <button id="adminUsersBtn" class="btn secondary compact" type="button">Gerenciar usuários</button>
+            <button type="button" class="btn secondary compact" data-tutorial="tesoureiro">Tutorial do tesoureiro</button>
             <button id="adminAuditBtn" class="btn secondary compact" type="button">Auditoria</button>
             <button id="adminRefreshBtn" class="btn secondary compact" type="button">Atualizar</button>
             <button id="adminLogoutBtn" class="btn secondary compact" type="button">Sair</button>
@@ -632,6 +636,134 @@
 
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
+  <dialog id="tutorialResponsavel" class="tutorial-dialog" aria-labelledby="tutorialResponsavelTitle">
+    <div class="tutorial-dialog-header">
+      <h2 id="tutorialResponsavelTitle">Como fazer seu pedido</h2>
+      <button type="button" data-tutorial-close aria-label="Fechar tutorial">×</button>
+    </div>
+    <div class="tutorial-content">
+      <p>Guia para os responsáveis da Sede e das congregações. Toque em cada assunto para ver o passo a passo.</p>
+      <details open>
+        <summary>1. Primeiro acesso e cadastro</summary>
+        <ol>
+          <li>Abra o link do aplicativo e toque em <strong>Entrar com Google</strong>.</li>
+          <li>Escolha sua própria conta Google. Na tela de validação, toque em <strong>Voltar ao aplicativo</strong>.</li>
+          <li>Confirme seu nome e informe seu telefone/WhatsApp com DDD.</li>
+          <li>Digite o código da sua congregação, informado pelo tesoureiro (por exemplo, ARAPONGA2027 para Araponga em 2027).</li>
+          <li>Toque em <strong>Solicitar acesso</strong>. Aguarde a aprovação da tesouraria e use <strong>Atualizar situação</strong>.</li>
+        </ol>
+        <p>Enquanto aguarda, você pode preparar um rascunho quando disponível, mas ele ainda não é um pedido registrado.</p>
+      </details>
+      <details>
+        <summary>2. Fazer o pedido de revistas</summary>
+        <ol>
+          <li>Confira sua congregação, o responsável, o telefone e o trimestre. Toque em <strong>Continuar</strong>.</li>
+          <li>Informe a quantidade de cada revista de aluno e professor. Confira os valores individuais e o total.</li>
+          <li>Toque em <strong>Conferir pedido</strong> e revise tudo. Se precisar, volte e corrija.</li>
+          <li>Toque em <strong>Confirmar pedido</strong> e aguarde a tela de sucesso com o protocolo.</li>
+        </ol>
+      </details>
+      <details>
+        <summary>3. Guardar e compartilhar o comprovante</summary>
+        <ol>
+          <li>Na tela de sucesso, toque em <strong>Copiar protocolo</strong> e guarde esse código.</li>
+          <li>Toque em <strong>Baixar comprovante PDF</strong> para salvar uma cópia.</li>
+          <li>Use <strong>Compartilhar comprovante</strong> para anexar o PDF em um aplicativo compatível ou <strong>Enviar pelo WhatsApp</strong> para enviar a mensagem com o protocolo. Caso necessário, anexe manualmente o PDF baixado.</li>
+        </ol>
+        <p>O pedido já fica registrado no sistema; o WhatsApp é uma forma adicional de comunicação com a tesouraria.</p>
+      </details>
+      <details>
+        <summary>4. Consultar ou corrigir um pedido</summary>
+        <ol>
+          <li>Toque em <strong>Meus pedidos</strong> para consultar o histórico da sua congregação.</li>
+          <li>Para alterar o pedido do período atual, use <strong>Corrigir pedido</strong> e digite o protocolo.</li>
+          <li>Toque em <strong>Localizar pedido</strong>, confirme a edição, ajuste as quantidades, confira e confirme novamente.</li>
+        </ol>
+        <p>As correções dependem do período de recebimento. Se estiver encerrado, procure a tesouraria.</p>
+      </details>
+      <details>
+        <summary>5. Instalar o aplicativo no celular</summary>
+        <p>Na página inicial, toque em <strong>Instalar app</strong> e siga as instruções do seu navegador. No iPhone, use o Safari e a opção Adicionar à Tela de Início. É necessário ter internet para entrar e enviar pedidos.</p>
+      </details>
+      <p class="tutorial-note"><strong>Precisa de ajuda?</strong> Se o cadastro estiver pendente, o código for recusado ou o prazo estiver encerrado, fale com a tesouraria da EBD de AD Viçosa.</p>
+    </div>
+    <div class="tutorial-dialog-footer"><button type="button" class="btn primary" data-tutorial-close>Entendi</button></div>
+  </dialog>
+
+  <dialog id="tutorialTesoureiro" class="tutorial-dialog" aria-labelledby="tutorialTesoureiroTitle">
+    <div class="tutorial-dialog-header">
+      <h2 id="tutorialTesoureiroTitle">Tutorial do tesoureiro</h2>
+      <button type="button" data-tutorial-close aria-label="Fechar tutorial">×</button>
+    </div>
+    <div class="tutorial-content">
+      <p>Guia de administração: cadastros, recebimento, conferência financeira e fechamento de cada trimestre.</p>
+      <details open>
+        <summary>1. Cadastrar e controlar responsáveis</summary>
+        <ol>
+          <li>No painel, abra <strong>Gerenciar usuários</strong>.</li>
+          <li>Em <strong>Códigos das congregações</strong>, copie os códigos e compartilhe o link geral. O código identifica a congregação, não é uma senha.</li>
+          <li>Em <strong>Solicitações de acesso</strong>, confira nome, e-mail, telefone e congregação de cada responsável. Use <strong>Conferir no WhatsApp</strong> se precisar confirmar a identidade.</li>
+          <li>Escolha <strong>Aprovar</strong> ou <strong>Rejeitar</strong>.</li>
+          <li>Para bloquear ou reativar, localize o usuário, clique em <strong>Editar acesso</strong>, desmarque ou marque <strong>Acesso ativo</strong> e clique em <strong>Salvar acesso</strong>.</li>
+        </ol>
+        <p>Reserve o perfil Tesoureiro às contas autorizadas para administração.</p>
+      </details>
+      <details>
+        <summary>2. Preparar o trimestre</summary>
+        <ol>
+          <li>Confirme que a consulta está no período atual.</li>
+          <li>Em <strong>Preços</strong>, informe os valores unitários e toque em <strong>Salvar preços</strong>.</li>
+          <li>Em <strong>Configurações</strong>, informe a data-limite e clique em <strong>Salvar prazo</strong>.</li>
+          <li>No cartão <strong>Recebimento</strong>, abra os pedidos quando estiver pronto. Compartilhe o link e os códigos com os responsáveis.</li>
+        </ol>
+      </details>
+      <details>
+        <summary>3. Acompanhar pedidos e pendências</summary>
+        <ol>
+          <li>Observe no painel os indicadores de pedidos recebidos, pendentes e exemplares.</li>
+          <li>Em <strong>Pedidos</strong>, filtre por Todas, Enviadas ou Pendentes.</li>
+          <li>Abra <strong>Ver pedido</strong> para conferir a congregação, o protocolo, os itens e os valores. Use o PDF ou a opção de enviar uma cópia ao responsável.</li>
+          <li>Em <strong>Ainda não enviaram</strong>, copie a mensagem ou envie pelo WhatsApp para lembrar os responsáveis.</li>
+        </ol>
+      </details>
+      <details>
+        <summary>4. Conferir valores e enviar demonstrativos</summary>
+        <ol>
+          <li>Abra o pedido recebido e revise quantidades, valores unitários e subtotais.</li>
+          <li>Toque em <strong>Conferir valores</strong> para registrar a conferência financeira.</li>
+          <li>Use <strong>Enviar demonstrativo</strong> e, após o envio efetivo, <strong>Marcar como enviado</strong>.</li>
+          <li>Se o pedido for alterado, confira novamente antes de reenviar. Na seção <strong>Financeiro</strong>, acompanhe os totais calculados e conferidos.</li>
+        </ol>
+        <p>O demonstrativo financeiro não é nota fiscal nem comprovação automática de pagamento.</p>
+      </details>
+      <details>
+        <summary>5. Consolidar para a Editora Betel</summary>
+        <ol>
+          <li>Confira se todos os pedidos foram recebidos e se as pendências foram tratadas.</li>
+          <li>Abra <strong>Resumo Betel</strong> para consultar as quantidades consolidadas por código de revista.</li>
+          <li>Revise os totais antes de encaminhar o pedido à editora pelo canal habitual.</li>
+        </ol>
+        <p>O resumo não envia o pedido automaticamente à editora.</p>
+      </details>
+      <details>
+        <summary>6. Encerrar, consultar e iniciar outro trimestre</summary>
+        <ol>
+          <li>Depois da conferência, encerre o recebimento no cartão <strong>Recebimento</strong>.</li>
+          <li>Use <strong>Consultar trimestre</strong> para visualizar registros anteriores. O histórico é somente para consulta.</li>
+          <li>Em <strong>Configurações</strong>, use <strong>Iniciar próximo trimestre</strong> somente ao começar um novo ciclo. O período anterior permanece preservado e o novo começa fechado.</li>
+          <li>Revise os preços e o prazo e só então abra os novos pedidos.</li>
+        </ol>
+      </details>
+      <details>
+        <summary>7. Auditoria e segurança</summary>
+        <p>Use <strong>Auditoria</strong> para consultar as operações registradas no sistema. A planilha institucional está disponível apenas para contas com permissão no Google Drive. Não compartilhe senha ou chave secreta e use <strong>Sair</strong> ao terminar em um aparelho compartilhado.</p>
+      </details>
+      <p class="tutorial-note"><strong>Antes de abrir um novo trimestre:</strong> confira preços, prazo, lista de responsáveis e eventuais registros pendentes.</p>
+    </div>
+    <div class="tutorial-dialog-footer"><button type="button" class="btn primary" data-tutorial-close>Entendi</button></div>
+  </dialog>
+
+  <script src="js/tutoriais.js?v=1" defer></script>
   <script src="js/jspdf.umd.min.js" integrity="sha512-plOdviVmws4Y3JAvbnpfKb2hVxKM1lCwsi3vmElYRj+tiDLffZ4FVUj5a8vyKJ9pIgl8JCAHEJ4D1iUKBecswg==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
   <script src="config.js?v=H42"></script>
   <script src="js/bridge.js?v=H42"></script>

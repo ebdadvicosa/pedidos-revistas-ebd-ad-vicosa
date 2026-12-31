@@ -1,0 +1,19 @@
+.tutorial-login-action { margin: 16px 0 0; }
+.tutorial-login-action .btn { min-height: 44px; }
+.tutorial-dialog { border: 1px solid #cfe3e8; border-radius: 24px; padding: 0; width: min(680px, calc(100% - 24px)); max-width: none; max-height: 88vh; max-height: 88dvh; overflow: auto; color: #15394b; background: #f8fcfe; box-shadow: 0 24px 80px rgba(4,41,67,.32); }
+.tutorial-dialog::backdrop { background: rgba(4,35,57,.57); }
+.tutorial-dialog-header { position: sticky; top: 0; z-index: 1; display: flex; gap: 16px; align-items: center; justify-content: space-between; padding: 18px 22px; background: linear-gradient(120deg,#0b4f86,#078c94); color: #fff; }
+.tutorial-dialog-header h2 { color: #fff; font-size: clamp(1.1rem,4vw,1.45rem); margin: 0; }
+.tutorial-dialog-header button { color: #fff; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.5); border-radius: 10px; min-width: 44px; min-height: 44px; font: 700 1.4rem/1 sans-serif; cursor: pointer; }
+.tutorial-content { padding: 20px 22px; }
+.tutorial-content > p { margin: 0 0 16px; line-height: 1.5; }
+.tutorial-content details { background: #fff; border: 1px solid #d5e6ec; border-radius: 14px; margin: 10px 0; overflow: hidden; }
+.tutorial-content summary { padding: 15px; min-height: 48px; color: #0b5676; font-weight: 800; cursor: pointer; line-height: 1.4; }
+.tutorial-content details[open] summary { background: #e5f5f8; }
+.tutorial-content details p, .tutorial-content details ol, .tutorial-content details ul { margin: 12px 18px 16px; line-height: 1.55; overflow-wrap: anywhere; }
+.tutorial-content details ol, .tutorial-content details ul { padding-left: 22px; }
+.tutorial-content li + li { margin-top: 7px; }
+.tutorial-content .tutorial-note { padding: 13px 14px; background: #e8f7f2; border: 1px solid #c9e9dc; border-radius: 12px; color: #164d43; font-size: .94rem; }
+.tutorial-dialog-footer { border-top: 1px solid #d9e8ed; background: #f8fcfe; padding: 15px 22px; text-align: right; }
+.tutorial-dialog-footer button { min-height: 44px; }
+@media(max-width: 520px) { .tutorial-content {padding:14px;} .tutorial-dialog-header,.tutorial-dialog-footer {padding:13px 15px;} .tutorial-content details ol,.tutorial-content details ul {margin-left:12px;margin-right:12px;} }
