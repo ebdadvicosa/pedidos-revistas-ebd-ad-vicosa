@@ -301,6 +301,7 @@
     });
     el('adminSaveDeadlineBtn').addEventListener('click', saveAdminDeadline);
     el('adminStartNextPeriodBtn').addEventListener('click', startAdminNextPeriod);
+    el('adminReversePeriodBtn').addEventListener('click', reverseAdminPeriod);
     $all('[data-admin-jump]').forEach(button => {
       button.addEventListener('click', () => {
         const target = el(button.dataset.adminJump);
@@ -1555,6 +1556,11 @@
       nextBox.classList.add('hidden');
       nextButton.disabled = true;
     }
+    const rev=el('adminReversePeriodBtn'),help=el('adminReversePeriodHelp'),v=data.virada||{};
+    rev.classList.toggle('hidden',!isCurrent||!v.reversivel);
+    rev.disabled=!isCurrent||!v.reversivel||state.admin.isBusy;
+    help.classList.toggle('hidden',!isCurrent||(!v.reversivel&&!v.motivo));
+    help.textContent=v.reversivel?'Disponível enquanto não houver pedidos neste trimestre.':(v.motivo||'');
   }
 
   function getNextQuarter(ano, trimestre) {
@@ -1608,20 +1614,29 @@
     const next = getNextQuarter(data.periodo.ano, data.periodo.trimestre);
     const labelAtual = `${ordinal(data.periodo.trimestre)} Trimestre de ${data.periodo.ano}`;
     const labelNovo = `${ordinal(next.trimestre)} Trimestre de ${next.ano}`;
-    const message = `Iniciar ${labelNovo}?\n\n${labelAtual} será preservado no Histórico. O novo trimestre começará com pedidos fechados e sem data-limite. Depois, cadastre os preços e abra os pedidos quando estiver pronto.`;
+    const message = `Iniciar ${labelNovo}?\n\n${labelAtual} será preservado no Histórico. O próximo trimestre começará com pedidos fechados. Se houver preparativos preservados de uma virada revertida, serão recuperados. Confira os preços e o prazo antes de abrir os pedidos.`;
     if (!window.confirm(message)) return;
+    const expected = `AVANCAR ${next.ano}T${next.trimestre}`;
+    const typed = window.prompt(`Para confirmar, digite: ${expected}`);
+    if (typed === null) return;
+    if (typed.trim().toUpperCase() !== expected) {
+      toast('Confirmação incorreta. Nenhuma virada foi realizada.', true);
+      return;
+    }
 
     const button = el('adminStartNextPeriodBtn');
     const original = button.textContent;
     state.admin.isBusy = true;
     button.disabled = true;
     button.textContent = 'Preparando...';
+    el('adminReversePeriodBtn').disabled=true;
     beginBusy('Preparando próximo trimestre...');
     const requestId = createRequestId();
 
     try {
       const result = await apiRequest({
         action: 'adminIniciarProximoPeriodo',
+        confirmacao: expected,
         requestId,
         ano: next.ano,
         trimestre: next.trimestre
@@ -1640,7 +1655,32 @@
       state.admin.isBusy = false;
       button.disabled = !state.admin.dashboard?.periodo?.atual;
       if (button.textContent === 'Preparando...') button.textContent = original;
+      el('adminReversePeriodBtn').disabled = !state.admin.dashboard?.virada?.reversivel;
     }
+  }
+
+  async function reverseAdminPeriod(){
+    const data=state.admin.dashboard,p=data?.periodo,v=data?.virada;
+    if(!p?.atual||!v?.reversivel||state.admin.isBusy)return;
+    if(state.admin.pricesDirty){toast('Salve ou descarte as alterações de preços antes de reverter.',true);return;}
+    const target=`${ordinal(v.anteriorTrimestre)} Trimestre de ${v.anteriorAno}`;
+    if(!window.confirm(`Reverter a última virada e voltar para ${target}? Os pedidos ficarão fechados. Os preparativos do trimestre revertido serão guardados.`))return;
+    const expected=`REVERTER ${p.ano}T${p.trimestre}`;
+    const typed=window.prompt(`Para confirmar, digite: ${expected}`);
+    if(typed===null)return;
+    if(typed.trim().toUpperCase()!==expected){toast('Confirmação incorreta. Nenhuma alteração realizada.',true);return;}
+    const button=el('adminReversePeriodBtn'),next=el('adminStartNextPeriodBtn');
+    state.admin.isBusy=true;button.disabled=true;next.disabled=true;
+    beginBusy('Revertendo última virada...');
+    try{
+      const r=await apiRequest({action:'adminReverterUltimaVirada',ano:p.ano,trimestre:p.trimestre,confirmacao:expected,requestId:createRequestId()});
+      if(!r?.ok)throw new Error(r?.message||'Não foi possível reverter.');
+      state.admin.periodoSelecionado=`${r.ano}-${r.trimestre}`;
+      state.admin.pricesDirty=false;state.admin.isBusy=false;
+      await loadAdminDashboard();
+      toast('Virada revertida. Confira o prazo antes de reabrir os pedidos.');
+    }catch(error){toast(error.message||'Não foi possível reverter.',true);}
+    finally{endBusy();state.admin.isBusy=false;button.disabled=!state.admin.dashboard?.virada?.reversivel;next.disabled=!state.admin.dashboard?.periodo?.atual;}
   }
 
   function renderAdminFinancialSummary() {
