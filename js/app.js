@@ -47,6 +47,7 @@
     try {
       const auth = await EBD_AUTH.initialize();
       if (!auth.ok) {showLogin(auth.message);return;}
+      if(auth.warning)toast(auth.warning,true);
       const boot = await apiRead('bootstrap');
       if (!boot || boot.ok !== true) {
         if (['AUTH_REQUIRED','FORBIDDEN'].includes(boot?.code)) {showLogin(boot?.code==='FORBIDDEN'?boot.message:'');return;}
@@ -513,17 +514,18 @@
   async function apiRequest(data){
     const result=await EBD_AUTH.request(data);
     if(['AUTH_REQUIRED','ACCOUNT_REVOKED'].includes(result?.code)){
-      EBD_AUTH.clear();showLogin(result.message);
-    }else if(result?.code==='FORBIDDEN'&&data.action==='bootstrap'){EBD_AUTH.clear();showLogin(result.message);}
+      await EBD_AUTH.clear();showLogin(result.message);
+    }else if(result?.code==='FORBIDDEN'&&data.action==='bootstrap'){await EBD_AUTH.clear();showLogin(result.message);}
     if(result?.ok&&['salvarPedido','adminConferirPedido','adminMarcarComprovanteEnviado','adminAlterarPedidos','adminDecidirAcesso'].includes(data.action)&&state.boot?.notificacoes)window.setTimeout(()=>void notifRefresh(),400);
     return result;
   }
   async function logout(){
-    try{const r=await apiRequest({action:'logout',deviceId:pushDevice()});if(!r.ok)throw new Error(r.message);await pushDeleteLocal();draftClear();EBD_AUTH.clear();location.replace(location.pathname);}
+    try{const r=await apiRequest({action:'logout',deviceId:pushDevice()});if(!r.ok)throw new Error(r.message);await pushDeleteLocal();draftClear();await EBD_AUTH.clear();location.replace(location.pathname);}
     catch(e){toast('Não foi possível encerrar a sessão. Tente novamente.',true);}
   }
   function bindEvents() {
     notifBind();
+    window.addEventListener('ebd-auth-ended',()=>showLogin('Sessão encerrada neste dispositivo.'));
     el('registrationForm').addEventListener('submit',submitRegistration);
     el('registrationPhone').addEventListener('input',e=>{e.target.value=formatPhone(e.target.value);});
     el('refreshAccessBtn').addEventListener('click',()=>location.reload());
@@ -534,7 +536,7 @@
       b.disabled=true;
       b.textContent='Conectando ao Google...';
       message.textContent='Aguarde a conexão segura. A seleção da conta Google será aberta em seguida.';
-      try{await EBD_AUTH.begin();}
+      try{await EBD_AUTH.begin(el('rememberDevice').checked);}
       catch(e){message.textContent=e.message||'Não foi possível conectar. Tente novamente.';b.disabled=false;b.innerHTML=original;}
     });
     el('goProductsBtn').addEventListener('click', continueFromIdentification);

@@ -7,6 +7,8 @@
   const randomHex=()=>hex(crypto.getRandomValues(new Uint8Array(32)));
   const isToken=v=>typeof v==='string'&&/^[A-F0-9]{64}$/.test(v);
   let peer, peerOrigin, connection, channel, iframe;
+  let currentToken=null,remembered=null,resumeFlight=null,authEpoch=0;
+  const REMEMBER_DB='ebd-ad-vicosa-auth-v1',AUTH_SIGNAL='ebd-ad-vicosa-auth-ended';
   const pending=new Map();
   function check(){
     if(location.origin!==ORIGIN||!location.pathname.startsWith(PATH)||window.top!==window.self)
@@ -66,15 +68,120 @@
     })().catch(e=>{connection=null;throw e;});
     return connection;
   }
-  async function request(data){
+  async function requestRaw(data){
     await connect();
     return new Promise((resolve,reject)=>{
       const id=crypto.randomUUID();
       const timer=setTimeout(()=>{pending.delete(id);reject(new Error('Aguarde e tente novamente. O servidor pode ainda estar processando a solicitação.'));},40000);
       pending.set(id,{resolve,reject,timer});
-      try{peer.postMessage({type:'ebd:rpc',channel,id,payload:JSON.stringify({token:sessionStorage.getItem(TOKEN),data})},peerOrigin);}
+      try{peer.postMessage({type:'ebd:rpc',channel,id,payload:JSON.stringify({token:currentToken,data})},peerOrigin);}
       catch(e){clearTimeout(timer);pending.delete(id);reject(e);}
     });
+  }
+  // A chave HMAC não exportável fica no IndexedDB. O token de sessão
+  // de um dispositivo confiável é mantido apenas na memória da página.
+  function deviceStore(mode,operation){
+    return new Promise((resolve,reject)=>{
+      if(!window.indexedDB){reject(Error('Armazenamento indisponível.'));return;}
+      let finished=false,db,req,tx,timer;
+      function finish(ok,value){
+        if(finished)return;finished=true;clearTimeout(timer);
+        if(db)db.close();
+        if(ok)resolve(value);else reject(value||Error('Armazenamento indisponível.'));
+      }
+      timer=setTimeout(()=>{try{tx?.abort();}catch(_){}finish(false,Error('Armazenamento indisponível.'));},5000);
+      try{
+        req=window.indexedDB.open(REMEMBER_DB,1);
+        req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains('device'))req.result.createObjectStore('device');};
+        req.onerror=()=>finish(false,req.error);
+        req.onblocked=()=>finish(false,Error('Armazenamento bloqueado.'));
+        req.onsuccess=()=>{
+          db=req.result;if(finished){db.close();return;}
+          try{
+            tx=db.transaction('device',mode);
+            const store=tx.objectStore('device');let value;
+            operation(store,v=>{value=v;});
+            tx.oncomplete=()=>finish(true,value);
+            tx.onerror=()=>finish(false,tx.error);
+            tx.onabort=()=>finish(false,tx.error);
+          }catch(e){finish(false,e);}
+        };
+      }catch(e){finish(false,e);}
+    });
+  }
+  const readDevice=()=>deviceStore('readonly',(s,set)=>{const r=s.get('current');r.onsuccess=()=>set(r.result||null);});
+  const saveDevice=rec=>deviceStore('readwrite',s=>s.add(rec,'current'));
+  function deleteDevice(id){
+    return deviceStore('readwrite',s=>{
+      const q=s.get('current');q.onsuccess=()=>{if(q.result?.id===id)s.delete('current');};
+    });
+  }
+  function validDevice(rec){return rec&&typeof rec.id==='string'&&/^[a-f0-9]{64}$/.test(rec.id)&&rec.key?.type==='secret'&&rec.key.extractable===false&&rec.key.algorithm?.name==='HMAC'&&rec.key.usages.includes('sign');}
+  function signalEnded(id){
+    try{localStorage.setItem(AUTH_SIGNAL,JSON.stringify({id,nonce:randomHex()}));}catch(_){}
+  }
+  window.addEventListener('storage',e=>{
+    if(e.key!==AUTH_SIGNAL||!remembered)return;
+    try{
+      if(JSON.parse(e.newValue)?.id!==remembered.id)return;
+      authEpoch++;remembered=null;currentToken=null;sessionStorage.removeItem(TOKEN);
+      window.dispatchEvent(new Event('ebd-auth-ended'));
+    }catch(_){}
+  });
+  async function enroll(){
+    const id=randomHex(),secret=randomHex();
+    const key=await crypto.subtle.importKey('raw',new TextEncoder().encode(secret),{name:'HMAC',hash:'SHA-256'},false,['sign']);
+    const rec={id,key};
+    await saveDevice(rec);
+    try{
+      const r=await requestRaw({action:'rememberRegister',authDevice:id,secret});
+      if(!r.ok)throw Error(r.message||'Não foi possível confiar neste dispositivo.');
+      remembered=rec;sessionStorage.removeItem(TOKEN);
+    }catch(e){try{await deleteDevice(id);}catch(_){}throw e;}
+  }
+  async function resume(){
+    if(resumeFlight)return resumeFlight;
+    if(!remembered)return {ok:false,code:'AUTH_REQUIRED'};
+    const rec=remembered,epoch=authEpoch;
+    resumeFlight=(async()=>{
+      for(let attempt=0;attempt<2;attempt++){
+      const c=await requestRaw({action:'rememberChallenge',authDevice:rec.id});
+      if(!c.ok)return c;
+      if(!isToken(c.nonce))throw Error('Desafio inválido.');
+      const proof=new Uint8Array(await crypto.subtle.sign('HMAC',rec.key,new TextEncoder().encode('EBD_REMEMBER_V1|'+rec.id+'|'+c.nonce)));
+      const encoded=btoa(String.fromCharCode(...proof)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+      const r=await requestRaw({action:'rememberResume',authDevice:rec.id,nonce:c.nonce,proof:encoded});
+      if(epoch!==authEpoch||remembered?.id!==rec.id)return {ok:false,code:'AUTH_REQUIRED'};
+      if(r.ok&&isToken(r.token)){currentToken=r.token;return {ok:true};}
+      if(r.code==='REMEMBER_RETRY'&&attempt===0)continue;
+      return r.ok?{ok:false,code:'AUTH_REQUIRED'}:r;
+      }
+    })().finally(()=>{resumeFlight=null;});
+    return resumeFlight;
+  }
+  async function request(data){
+    const epoch=authEpoch,action=data.action;
+    // As chamadas de OAuth nunca retomam a conta antiga.
+    if(action.startsWith('login')||action.startsWith('remember'))return requestRaw(data);
+    if(action==='logout'&&remembered){
+      const r=await resume();
+      if(!r.ok){
+        if(['AUTH_REQUIRED','ACCOUNT_REVOKED'].includes(r.code)){await clear();return {ok:true};}
+        return r;
+      }
+    }
+    const sentToken=currentToken;
+    let r=await requestRaw(data);
+    if(epoch!==authEpoch)return {ok:false,code:'AUTH_REQUIRED',message:'Sessão encerrada.'};
+    if(action!=='logout'&&r?.code==='AUTH_REQUIRED'&&remembered){
+      // Uma autorização expirada é rejeitada pelo servidor antes da operação.
+      // Não repetimos operações por erro de rede ou por falha genérica.
+      const renewed=currentToken!==sentToken&&currentToken?{ok:true}:await resume();
+      if(!renewed.ok)return renewed;
+      if(epoch!==authEpoch)return {ok:false,code:'AUTH_REQUIRED'};
+      r=await requestRaw(data);
+    }
+    return epoch===authEpoch?r:{ok:false,code:'AUTH_REQUIRED',message:'Sessão encerrada.'};
   }
   function directStores(){const result=[sessionStorage];try{result.push(localStorage);}catch(_){}return result;}
   function cleanupDirect(){
@@ -88,9 +195,9 @@
       }catch(_){}
     }
   }
-  function saveDirect(state,verifier){
+  function saveDirect(state,verifier,remember){
     cleanupDirect();
-    const key=DIRECT+state,value=JSON.stringify({verifier,created:Date.now()});
+    const key=DIRECT+state,value=JSON.stringify({verifier,remember:remember===true,created:Date.now()});
     sessionStorage.setItem(key,value);
     try{localStorage.setItem(key,value);}catch(_){}
   }
@@ -101,7 +208,7 @@
       try{
         const raw=storage.getItem(key);storage.removeItem(key);
         const p=JSON.parse(raw);
-        if(p&&/^[a-f0-9]{64}$/.test(p.verifier)&&Number.isFinite(p.created)&&Date.now()-p.created<=TTL&&p.created<=Date.now())result=result||p.verifier;
+        if(p&&/^[a-f0-9]{64}$/.test(p.verifier)&&Number.isFinite(p.created)&&Date.now()-p.created<=TTL&&p.created<=Date.now())result=result||p;
       }catch(_){}
     }
     return result;
@@ -112,12 +219,17 @@
     delete window.__ebdOAuthQuery;
     if(direct.has('code')||direct.has('state')||direct.has('error')){
       history.replaceState(null,'',location.pathname);
-      const state=direct.get('state'),verifier=takeDirect(state);
-      sessionStorage.removeItem(TOKEN);
+      const state=direct.get('state'),pendingLogin=takeDirect(state);
+      currentToken=null;sessionStorage.removeItem(TOKEN);
       if(direct.has('error'))return {ok:false,message:'Entrada cancelada ou não autorizada. Tente novamente.'};
-      if(!verifier||!direct.get('code')||direct.getAll('state').length!==1||direct.getAll('code').length!==1)return {ok:false,message:'Entrada expirada. Inicie novamente pelo aplicativo.'};
-      const r=await request({action:'loginCompleteDirect',state,code:direct.get('code'),verifier});
+      if(!pendingLogin||!direct.get('code')||direct.getAll('state').length!==1||direct.getAll('code').length!==1)return {ok:false,message:'Entrada expirada. Inicie novamente pelo aplicativo.'};
+      const r=await request({action:'loginCompleteDirect',state,code:direct.get('code'),verifier:pendingLogin.verifier});
       if(!r.ok||!isToken(r.token))return {ok:false,message:r.message||'Não foi possível entrar.'};
+      currentToken=r.token;
+      if(pendingLogin.remember){
+        try{await enroll();return {ok:true};}
+        catch(_){sessionStorage.setItem(TOKEN,r.token);return {ok:true,warning:'Não foi possível manter o acesso neste dispositivo. A sessão ficará ativa apenas nesta aba.'};}
+      }
       sessionStorage.setItem(TOKEN,r.token);
       return {ok:true};
     }
@@ -132,11 +244,29 @@
       if(!isToken(params.get('ticket'))||!verifier)return {ok:false,message:'Entrada expirada. Tente entrar novamente na mesma aba.'};
       const r=await request({action:'loginRedeem',ticket:params.get('ticket'),verifier});
       if(!r.ok||!isToken(r.token))return {ok:false,message:r.message||'Não foi possível entrar.'};
-      sessionStorage.setItem(TOKEN,r.token);
+      currentToken=r.token;sessionStorage.setItem(TOKEN,r.token);
+      return {ok:true};
     }
-    return {ok:isToken(sessionStorage.getItem(TOKEN))};
+    // Sessões anteriores são aceitas enquanto válidas; a autorização durável
+    // só é criada num novo login Google com a opção marcada.
+    currentToken=sessionStorage.getItem(TOKEN);
+    if(isToken(currentToken))return {ok:true};
+    try{
+      const rec=await readDevice();
+      if(validDevice(rec)){
+        remembered=rec;sessionStorage.removeItem(TOKEN);
+        const r=await resume();
+        if(r.ok)return r;
+        if(['AUTH_REQUIRED','ACCOUNT_REVOKED'].includes(r.code)){await clear();return {ok:false,message:r.message};}
+        throw Error(r.message||'Não foi possível restaurar a sessão. Tente novamente.');
+      }
+    }catch(e){
+      if(remembered)throw e; // falha de rede não apaga a autorização.
+    }
+    currentToken=sessionStorage.getItem(TOKEN);
+    return {ok:isToken(currentToken)};
   }
-  async function begin(){
+  async function begin(remember=false){
     check();
     const verifier=randomHex();
     const challenge=hex(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier))));
@@ -146,9 +276,11 @@
     if(url.origin!=='https://accounts.google.com'||url.pathname!=='/o/oauth2/v2/auth')throw new Error('Endereço de autenticação inválido.');
     const state=url.searchParams.get('state');
     if(!isToken(state)||url.searchParams.get('redirect_uri')!==ORIGIN+PATH)throw new Error('Retorno Google não configurado corretamente.');
-    saveDirect(state,verifier);
+    saveDirect(state,verifier,remember);
     location.assign(url.href);
   }
-  function clear(){sessionStorage.removeItem(TOKEN);sessionStorage.removeItem(VERIFIER);for(const storage of directStores()){try{for(let i=storage.length-1;i>=0;i--){const k=storage.key(i);if(k&&k.startsWith(DIRECT))storage.removeItem(k);}}catch(_){}}}
+  async function clear(){const rec=remembered;authEpoch++;remembered=null;currentToken=null;sessionStorage.removeItem(TOKEN);sessionStorage.removeItem(VERIFIER);for(const storage of directStores()){try{for(let i=storage.length-1;i>=0;i--){const k=storage.key(i);if(k&&k.startsWith(DIRECT))storage.removeItem(k);}}catch(_){}}
+    if(rec){try{await deleteDevice(rec.id);}catch(_){}signalEnded(rec.id);}
+  }
   window.EBD_AUTH=Object.freeze({initialize,begin,request,clear});
 })();
