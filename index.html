@@ -47,6 +47,7 @@
     @media (display-mode: standalone), (display-mode: fullscreen), (display-mode: minimal-ui) { #pwaInstallPanel { display: none !important; } }
   </style>
   <link rel="stylesheet" href="css/tutoriais.css?v=1">
+  <link rel="stylesheet" href="css/painel-premium.css?v=1.2">
   <script defer src="js/instalar-app.js?v=1"></script>
 </head>
 <body class="splash-active">
@@ -370,21 +371,25 @@
           </div>
           <div class="admin-head-actions">
             <a id="adminSheetLink" class="btn secondary compact hidden" target="_blank" rel="noopener noreferrer">Abrir planilha</a>
-            <button id="adminUsersBtn" class="btn secondary compact" type="button">Gerenciar usuários</button>
             <button type="button" class="btn secondary compact" data-tutorial="tesoureiro">Tutorial do tesoureiro</button>
-            <button id="adminAuditBtn" class="btn secondary compact" type="button">Auditoria</button>
             <button id="adminRefreshBtn" class="btn secondary compact" type="button">Atualizar</button>
             <button id="adminLogoutBtn" class="btn secondary compact" type="button">Sair</button>
           </div>
         </div>
 
-        <nav class="admin-quick-nav" aria-label="Atalhos do painel">
-          <button type="button" data-admin-jump="adminOrdersSection">Pedidos</button>
-          <button type="button" data-admin-jump="adminPricesSection">Preços</button>
-          <button type="button" data-admin-jump="adminFinanceSection">Financeiro</button>
-          <button type="button" data-admin-jump="adminBetelSection">Resumo Betel</button>
-          <button type="button" data-admin-jump="adminSettingsSection">Configurações</button>
-        </nav>
+        <div class="premium-layout">
+          <aside class="premium-sidebar"><nav class="premium-nav" aria-label="Módulos da tesouraria">
+            <button type="button" class="premium-nav-item" data-premium-target="inicio" aria-current="page">Visão geral</button>
+            <button type="button" class="premium-nav-item" data-premium-target="pedidos">Pedidos</button>
+            <button type="button" class="premium-nav-item" data-premium-target="financeiro">Financeiro</button>
+            <button type="button" class="premium-nav-item" data-premium-target="betel">Resumo Betel</button>
+            <button id="adminUsersBtn" class="premium-nav-item" type="button">Gerenciar usuários</button>
+            <button type="button" class="premium-nav-item" data-premium-target="precos">Preços</button>
+            <button type="button" class="premium-nav-item" data-premium-target="config">Configurações</button>
+            <button id="adminAuditBtn" class="premium-nav-item" type="button">Auditoria</button>
+          </nav></aside>
+          <div class="premium-content">
+            <div class="premium-module-title"><h2 id="premiumModuleTitle" tabindex="-1">Visão geral</h2></div>
 
         <section id="adminHistorySection" class="admin-history-card" aria-label="Histórico de trimestres">
           <div class="admin-history-copy">
@@ -401,7 +406,7 @@
           </label>
         </section>
 
-        <div class="admin-metrics">
+        <div class="admin-metrics" data-premium-panel="inicio">
           <article class="metric-card">
             <span>Sede + Congregações</span>
             <strong id="metricUnits">0</strong>
@@ -428,7 +433,7 @@
           </article>
         </div>
 
-        <section class="admin-progress-card" aria-label="Progresso dos pedidos">
+        <section data-premium-panel="inicio" class="admin-progress-card" aria-label="Progresso dos pedidos">
           <div class="admin-progress-head">
             <div>
               <span class="eyebrow">Progresso do trimestre</span>
@@ -441,7 +446,7 @@
           </div>
         </section>
 
-        <section class="panel admin-control-card">
+        <section class="panel admin-control-card" data-premium-panel="inicio config">
           <div>
             <span class="eyebrow">Recebimento</span>
             <h2 id="adminOpenStatus">—</h2>
@@ -450,7 +455,7 @@
           <button id="toggleOrdersBtn" class="btn primary" type="button">—</button>
         </section>
 
-        <div class="admin-grid">
+        <div class="admin-grid" data-premium-panel="pedidos" hidden>
           <section id="adminOrdersSection" class="panel admin-section">
             <div class="admin-section-head">
               <div>
@@ -466,6 +471,8 @@
                 </select>
               </label>
             </div>
+            <label class="premium-search"><span>Pesquisar congregação</span><input id="premiumUnitSearch" type="search" autocomplete="off" placeholder="Digite o nome da unidade"></label>
+            <div id="premiumSearchEmpty" class="pending-empty" hidden>Nenhuma congregação encontrada.</div>
             <div id="adminUnitList" class="admin-unit-list"></div>
           </section>
 
@@ -484,7 +491,7 @@
           </section>
         </div>
 
-        <section id="adminPricesSection" class="panel admin-section admin-prices-section">
+        <section id="adminPricesSection" data-premium-panel="precos" hidden class="panel admin-section admin-prices-section">
           <div class="admin-section-head">
             <div>
               <span class="eyebrow">Cadastro rápido</span>
@@ -507,7 +514,7 @@
           </div>
         </section>
 
-        <section id="adminSettingsSection" class="panel admin-section admin-settings-section">
+        <section id="adminSettingsSection" data-premium-panel="config" hidden class="panel admin-section admin-settings-section">
           <div class="admin-section-head">
             <div>
               <span class="eyebrow">Configurações</span>
@@ -542,7 +549,7 @@
           </div>
         </section>
 
-        <section id="adminFinanceSection" class="panel admin-section admin-finance-section">
+        <section id="adminFinanceSection" data-premium-panel="financeiro" hidden class="panel admin-section admin-finance-section">
           <div class="admin-section-head">
             <div>
               <span class="eyebrow">Financeiro</span>
@@ -565,7 +572,7 @@
           </div>
         </section>
 
-        <section id="adminBetelSection" class="panel admin-section admin-betel-section">
+        <section id="adminBetelSection" data-premium-panel="betel" hidden class="panel admin-section admin-betel-section">
           <div class="admin-section-head">
             <div>
               <span class="eyebrow">Editora Betel</span>
@@ -585,6 +592,8 @@
             </table>
           </div>
         </section>
+          </div>
+        </div>
       </section>
     </section>
 
@@ -592,6 +601,7 @@
 
   <footer class="footer">
     <span>Escola Bíblica Dominical • AD Viçosa</span>
+    <span class="premium-version">Versão 1.2</span>
     <nav aria-label="Informações legais" style="display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin:8px 0;"><a href="privacidade.html" style="color:#0b4f86;text-decoration:underline;">Política de Privacidade</a><a href="termos.html" style="color:#0b4f86;text-decoration:underline;">Termos de Uso</a></nav>
     <button id="adminAccessBtn" class="footer-admin-link hidden" type="button">Área do Tesoureiro</button>
   </footer>
@@ -772,6 +782,7 @@
   <script src="js/jspdf.umd.min.js" integrity="sha512-plOdviVmws4Y3JAvbnpfKb2hVxKM1lCwsi3vmElYRj+tiDLffZ4FVUj5a8vyKJ9pIgl8JCAHEJ4D1iUKBecswg==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
   <script src="config.js?v=H42"></script>
   <script src="js/bridge.js?v=H42-login3"></script>
-  <script src="js/app.js?v=V11-viradas"></script>
+  <script src="js/app.js?v=V12-premium"></script>
+  <script src="js/painel-premium.js?v=1.2" defer></script>
 </body>
 </html>

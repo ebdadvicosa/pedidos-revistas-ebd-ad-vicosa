@@ -1256,14 +1256,8 @@
     if (!data) return;
 
     const sheetLink = el('adminSheetLink');
-    const expectedSheet = 'https://docs.google.com/spreadsheets/d/1GUDutkxPWlhWc1YZ35KeuJmgdtsL-mgJkUg471i5asE/edit';
-    if (data.planilhaUrl === expectedSheet) {
-      sheetLink.href = expectedSheet;
-      sheetLink.classList.remove('hidden');
-    } else {
-      sheetLink.removeAttribute('href');
-      sheetLink.classList.add('hidden');
-    }
+    sheetLink.removeAttribute('href');
+    sheetLink.classList.add('hidden');
 
     const count=Number(data.solicitacoesPendentes||0);el('adminUsersBtn').textContent=count?'Gerenciar usuários ('+count+' pendente'+(count===1?'':'s')+')':'Gerenciar usuários';
     const p = data.periodo;
