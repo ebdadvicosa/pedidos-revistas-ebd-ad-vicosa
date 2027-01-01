@@ -35,6 +35,7 @@
 
   async function init() {
     bindEvents();
+    notifCaptureLink();
     registerServiceWorker();
 
     const url = getApiUrl();
@@ -55,9 +56,10 @@
       state.boot = boot;
       state.quantities = {};
       renderIdentity();
-      if(!isApproved()){renderRegistration();return;}
+      if(!isApproved()){renderRegistration();await notifFollowLink();return;}
       renderBoot();
       if (isAdmin()) await openAdmin();
+      await notifFollowLink();
     } catch (error) {
       console.error(error);
       showOnly('setupView');
@@ -225,6 +227,7 @@
   }
 
   let notifItems=[],notifBusy=false,notifTimer=null,notifEpoch=0;
+  let notifNavigating=false,notifLinkPending='',notifInitialReady=false;
   function notifStop(){
     pushReset();
     notifEpoch++;notifSendPending=null;clearInterval(notifTimer);notifTimer=null;notifItems=[];notifBusy=false;
@@ -262,7 +265,12 @@
       const title=document.createElement('strong');title.textContent=item.titulo;
       const time=document.createElement('small');time.textContent=formatDateTime(item.data);
       const message=document.createElement('p');message.textContent=item.mensagem;
-      article.append(title,time,message);
+      article.dataset.notificationId=item.id;
+      const link=document.createElement('button');link.type='button';link.className='notification-open';
+      link.append(title,time,message);
+      const action=document.createElement('span');action.className='notification-open-label';action.textContent=item.tipo==='comunicado'?'Ler comunicado':'Abrir notificação';
+      link.append(action);link.onclick=()=>void notifOpen(item);
+      article.append(link);
       if(!item.lida){const b=document.createElement('button');b.type='button';b.className='btn secondary compact';b.textContent='Marcar como lida';b.onclick=()=>notifMark([item.id]);article.append(b);}
       list.append(article);
     }
@@ -280,6 +288,110 @@
     try{const r=await apiRequest({action:'notificacoesLer',requestId:createRequestId(),ids});if(epoch!==notifEpoch)return;if(!r.ok)throw Error(r.message);notifRender(r);notifStatus('');}
     catch(e){if(epoch===notifEpoch)notifStatus(e.message||'Não foi possível marcar como lida.');}
     finally{if(epoch===notifEpoch)notifBusy=false;}
+  }
+  // O link externo contém somente um ID opaco. O destino sempre vem do feed autenticado.
+  const NOTIF_LINK_KEY='ebd-notification-link-v142';
+  function notifCaptureLink(){
+    const m=location.hash.match(/^#notificacao=(central|[a-f0-9]{64})$/);
+    if(!m)return;
+    notifQueueLink(m[1]);
+    history.replaceState(null,'',location.pathname+location.search);
+  }
+  function notifQueueLink(id){
+    if(!/^(central|[a-f0-9]{64})$/.test(id))return;
+    notifLinkPending=id;try{sessionStorage.setItem(NOTIF_LINK_KEY,id);}catch(_){}
+  }
+  function notifTakeLink(){
+    let id=notifLinkPending;
+    try{id=id||sessionStorage.getItem(NOTIF_LINK_KEY)||'';sessionStorage.removeItem(NOTIF_LINK_KEY);}catch(_){}
+    notifLinkPending='';return /^(central|[a-f0-9]{64})$/.test(id)?id:'';
+  }
+  function notifShow(){
+    const dialog=el('notificationDialog');if(!dialog.open)dialog.showModal();
+  }
+  function notifHighlight(node){
+    if(!node)return false;
+    document.querySelectorAll('.notification-target').forEach(x=>x.classList.remove('notification-target'));
+    node.classList.add('notification-target');node.scrollIntoView({block:'center',behavior:'smooth'});return true;
+  }
+  function notifShowItem(item){
+    notifShow();
+    notifHighlight([...el('notificationList').children].find(x=>x.dataset.notificationId===item.id));
+  }
+  async function notifFollowLink(){
+    notifInitialReady=true;
+    if(!state.boot?.notificacoes||notifNavigating)return;
+    const id=notifTakeLink();if(!id)return;
+    // Aguarda a consulta inicial; nunca usa o ID do link como autorização.
+    for(let i=0;notifBusy&&i<100;i++)await sleep(100);
+    await notifRefresh();
+    if(!state.boot?.notificacoes)return;
+    const item=notifItems.find(x=>x.id===id);
+    if(!item){notifShow();if(id!=='central')notifStatus('O aviso não está mais disponível nesta conta.');return;}
+    await notifOpen(item);
+  }
+  async function notifOpen(item){
+    if(notifNavigating||!state.boot?.notificacoes)return;
+    const epoch=notifEpoch;
+    notifNavigating=true;
+    try{
+      const d=item.destino||{tela:'central'};
+      const navigates=d.tela!=='central';
+      if(navigates&&(state.isSubmitting||state.admin.isBusy)){notifShowItem(item);notifStatus('Aguarde a operação atual e tente novamente.');return;}
+      if(navigates&&state.admin.pricesDirty&&!window.confirm('Existem preços não salvos. Deseja abrir a notificação mesmo assim?'))return;
+      if(navigates&&!el('appView').classList.contains('hidden')&&hasPublicDraft()&&!state.lastSubmittedOrder&&!window.confirm('Há um pedido em preenchimento. Deseja abrir a notificação?'))return;
+      if(navigates&&state.admin.pricesDirty)state.admin.pricesDirty=false;
+      let opened=false;
+      if(navigates){
+        closeAdminOrderModal();
+        if(el('notificationDialog').open)el('notificationDialog').close();
+        if(d.tela==='usuarios'&&isAdmin()){
+          const loaded=await openUsers();
+          if(epoch!==notifEpoch)return;
+          if(!loaded)throw Error('Não foi possível carregar os cadastros.');
+          const cards=[...el('accessRequests').children];
+          const exact=cards.find(x=>x.dataset.requestEmail===d.email&&x.dataset.requestUnit===d.unidadeId);
+          opened=notifHighlight(exact)||notifHighlight(el('accessRequests'));
+        }else if((d.tela==='pedidoAdmin'||d.tela==='pendentes')&&isAdmin()){
+          const ano=Number(d.ano),tri=Number(d.trimestre);
+          if(Number.isInteger(ano)&&ano>=2000&&ano<=9999&&[1,2,3,4].includes(tri)){
+            state.admin.periodoSelecionado=ano+'-'+tri;
+            await openAdmin();
+            if(epoch!==notifEpoch)return;
+            if(state.admin.dashboard?.periodo?.ano===ano&&state.admin.dashboard?.periodo?.trimestre===tri){
+              document.querySelector('[data-premium-target="pedidos"]')?.click();
+              if(d.tela==='pedidoAdmin'&&state.boot.unidades.some(u=>u.id===d.unidadeId)){
+                await openAdminOrder(d.unidadeId);opened=!!state.admin.currentOrder;
+              }else if(d.tela==='pendentes'){opened=notifHighlight(el('adminPendingList'));}
+            }
+          }
+        }else if(d.tela==='meuPedido'&&state.boot.usuario.perfil==='RESPONSAVEL'&&d.unidadeId===state.boot.usuario.unidadeId){
+          opened=await openHistory(d);
+        }else if(d.tela==='cadastro'||(d.tela==='fazerPedido'&&state.boot.usuario.perfil==='RESPONSAVEL')){
+          const boot=await apiRead('bootstrap');if(epoch!==notifEpoch)return;
+          if(!boot?.ok)throw Error(boot?.message||'Não foi possível atualizar o acesso.');
+          state.boot=boot;
+          if(isApproved()){
+            if(d.tela==='fazerPedido'&&(Number(d.ano)!==boot.configuracao.ano||Number(d.trimestre)!==boot.configuracao.trimestre)){
+              await openHistory();opened=true;
+            }else{renderBoot();showOnly(boot.configuracao.pedidosAbertos?'appView':'closedView');opened=true;}
+            el('accountRole').textContent=isAdmin()?'Tesoureiro':boot.unidades[0]?.nome||'Responsável';
+            el('historyBtn').classList.remove('hidden');
+          }else{renderRegistration();opened=true;}
+        }
+      }
+      if(epoch!==notifEpoch)return;
+      if(!opened)notifShowItem(item);
+      for(let i=0;notifBusy&&i<100;i++)await sleep(100);
+      if(epoch!==notifEpoch)return;
+      if(!item.lida)await notifMark([item.id]);
+      if(epoch!==notifEpoch)return;
+      if(!opened){notifShowItem(item);if(navigates)notifStatus('O registro não está mais disponível. O aviso permanece na central.');}
+    }catch(e){if(epoch===notifEpoch){notifShowItem(item);notifStatus(e.message||'Não foi possível abrir este aviso.');}}
+    finally{
+      notifNavigating=false;
+      if(notifLinkPending)void notifFollowLink();
+    }
   }
   let notifSendPending=null;
   async function notifSend(e){
@@ -300,6 +412,12 @@
     if(epoch===notifEpoch&&notifSendPending===null)void notifRefresh();
   }
   function notifBind(){
+    window.addEventListener('hashchange',()=>{notifCaptureLink();if(notifInitialReady)void notifFollowLink();});
+    navigator.serviceWorker?.addEventListener('message',e=>{
+      if(e.source!==navigator.serviceWorker.controller||e.data?.type!=='EBD_NOTIFICATION_CLICK'||typeof e.data.id!=='string'||!/^(central|[a-f0-9]{64})$/.test(e.data.id))return;
+      notifQueueLink(e.data.id);e.ports[0]?.postMessage(true);
+      if(notifInitialReady)void notifFollowLink();
+    });
     el('pushEnable').addEventListener('click',pushEnable);
     el('pushDisable').addEventListener('click',pushDisable);
     el('pushTest').addEventListener('click',pushTest);
@@ -760,32 +878,41 @@
       toast('Pedido localizado. Confira os dados e continue para alterar as quantidades.');
       el('responsibleInput').focus();
   }
-  async function openHistory(){
+  async function openHistory(focus=null){
     if(!state.boot)return;
     showOnly('historyView');
     const units=state.boot.unidades;const select=el('historyUnit');
     const selected=el('unitSelect').value||select.value||units[0]?.id;
     select.innerHTML=units.map(u=>`<option value="${escapeHtml(u.id)}">${escapeHtml(u.nome)}</option>`).join('');
     select.value=selected;select.disabled=!isAdmin();
-    await loadHistory();
+    return await loadHistory(focus?.tela==='meuPedido'?focus:null);
   }
-  async function loadHistory(){
+  async function loadHistory(focus=null){
     const target=el('historyList');target.textContent='Carregando...';
     try{
       const r=await apiRequest({action:'meusPedidos',unidadeId:el('historyUnit').value});
       if(!r.ok)throw new Error(r.message);
       target.replaceChildren();
       if(!r.pedidos.length)target.textContent='Nenhum pedido registrado.';
+      let selectedCard=null;
       r.pedidos.forEach(p=>{
         const card=document.createElement('div');card.className='h4-record';
         const title=document.createElement('strong');title.textContent=`${ordinal(p.trimestre)} Trimestre de ${p.ano} • ${p.unidade}`;
         const detail=document.createElement('p');detail.textContent=`${p.protocolo} • ${p.total} exemplares • ${totalPriceText(p.valorTotal)}`;
         const pdf=document.createElement('button');pdf.className='btn secondary compact';pdf.textContent='Baixar PDF';pdf.onclick=async()=>{try{const data=buildAdminOrderPdfData(p);downloadBlob(await generateOrderPdf(data),buildOrderPdfFilename(data));}catch(e){toast('Não foi possível gerar o PDF.',true);}};
         card.append(title,detail,pdf);
+        if(focus?.tela==='meuPedido'&&p.ano===Number(focus.ano)&&p.trimestre===Number(focus.trimestre)&&p.unidadeId===focus.unidadeId){
+          selectedCard=card;
+          const status=document.createElement('p');status.textContent='Situação financeira: '+(p.situacaoFinanceira||'Não informada');card.append(status);
+          const items=document.createElement('ul');
+          for(const item of p.itens||[]){const li=document.createElement('li');li.textContent=item.produto+' — '+item.quantidade+' exemplar(es)';items.append(li);}
+          card.append(items);
+        }
         if(p.editavel&&p.ano===state.boot.configuracao.ano&&p.trimestre===state.boot.configuracao.trimestre){const edit=document.createElement('button');edit.className='btn primary compact';edit.textContent='Corrigir pedido';edit.onclick=()=>applyExisting(p);card.append(edit);}
         target.append(card);
       });
-    }catch(e){target.textContent=e.message||'Não foi possível carregar os pedidos.';}
+      return focus?notifHighlight(selectedCard):true;
+    }catch(e){target.textContent=e.message||'Não foi possível carregar os pedidos.';return false;}
   }
   let usuariosH4=[],solicitacoesH42=[],unidadesH42=[];
   function renderUsersResult(r){
@@ -796,7 +923,7 @@
   async function openUsers(){
     if(!isAdmin())return;
     showOnly('usersView');el('accessRequests').textContent='Carregando...';
-    try{const r=await apiRequest({action:'adminUsuarios'});if(!r.ok)throw new Error(r.message);renderUsersResult(r);}catch(e){el('accessRequests').textContent=e.message;}
+    try{const r=await apiRequest({action:'adminUsuarios'});if(!r.ok)throw new Error(r.message);renderUsersResult(r);return true;}catch(e){el('accessRequests').textContent=e.message;return false;}
   }
   function nameForUnit(id){return unidadesH42.find(x=>x.id===id)?.nome||id||'Sem congregação';}
   function renderUsers(){
@@ -810,7 +937,7 @@
     el('adminUsersBtn').textContent=pend.length?'Gerenciar usuários ('+pend.length+' pendente'+(pend.length===1?'':'s')+')':'Gerenciar usuários';
     if(!solicitacoesH42.length){const p=document.createElement('p');p.className='muted';p.textContent='Nenhuma solicitação de acesso.';t.append(p);return;}
     for(const r of solicitacoesH42){
-      const row=document.createElement('article');row.className='h4-record h42-request';
+      const row=document.createElement('article');row.className='h4-record h42-request';row.dataset.requestEmail=r.email;row.dataset.requestUnit=r.unidadeId;
       const title=document.createElement('strong');title.textContent=r.nome||r.email;
       const unit=document.createElement('p');unit.textContent=nameForUnit(r.unidadeId)+' • '+r.situacao;
       const info=document.createElement('p');info.textContent=[r.email,formatPhone(r.telefone),formatDateTime(r.solicitadoEm)].filter(Boolean).join(' • ');

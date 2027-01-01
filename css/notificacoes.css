@@ -25,3 +25,8 @@
 .push-panel .notification-controls{margin:10px 0 0}
 .push-panel[hidden],.push-panel button[hidden]{display:none!important}
 #pushStatus{font-weight:650}
+
+.notification-open{display:block;width:100%;text-align:left;color:inherit;font:inherit;cursor:pointer;border:0;background:transparent;padding:0}
+.notification-open:focus-visible{outline:3px solid #07837d;outline-offset:4px;border-radius:5px}
+.notification-open-label{display:block;font-size:.85rem;font-weight:750;color:#086b77;margin:8px 0}
+.notification-target{outline:3px solid #07837d!important;outline-offset:3px;scroll-margin:24px}

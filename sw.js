@@ -13,6 +13,37 @@ self.addEventListener('fetch', event => {
 });
 
 // V1.4 — mantém o mesmo escopo do PWA; FCM exibe somente avisos genéricos.
+// Registrado antes do SDK. Aceita apenas links da própria instalação e IDs opacos.
+// O SDK fornece o link também ao mecanismo padrão para versões anteriores.
+self.addEventListener('notificationclick',event=>{
+  const raw=event.notification.data?.FCM_MSG?.fcmOptions?.link;
+  if(typeof raw!=='string')return;
+  let url;try{url=new URL(raw);}catch(_){return;}
+  const scope=new URL(self.registration.scope);
+  if(url.origin!==scope.origin||url.pathname!==scope.pathname||url.search||!/^#notificacao=(central|[a-f0-9]{64})$/.test(url.hash))return;
+  event.stopImmediatePropagation();event.notification.close();
+  event.waitUntil((async()=>{
+    const clients=await self.clients.matchAll({type:'window',includeUncontrolled:true});
+    for(const client of clients){
+      const current=new URL(client.url);
+      if(current.origin===scope.origin&&current.pathname===scope.pathname&&!current.search){
+        try{
+          // Um aplicativo aberto recebe o destino sem recarregar nem descartar dados da tela.
+          const ack=await new Promise(resolve=>{
+            const channel=new MessageChannel();
+            const finish=value=>{clearTimeout(timer);channel.port1.close();resolve(value);};
+            const timer=setTimeout(()=>finish(false),1200);
+            channel.port1.onmessage=e=>finish(e.data===true);
+            try{client.postMessage({type:'EBD_NOTIFICATION_CLICK',id:url.hash.slice('#notificacao='.length)},[channel.port2]);}catch(_){finish(false);}
+          });
+          if(ack){await client.focus();return;}
+          const next=await client.navigate(url.href);if(next){await next.focus();return;}
+        }catch(_){}
+      }
+    }
+    await self.clients.openWindow(url.href);
+  })());
+});
 let ebdPushReady=false;
 try {
   importScripts('./js/push-config.js?v=1.4.1','https://www.gstatic.com/firebasejs/11.10.0/firebase-app-compat.js','https://www.gstatic.com/firebasejs/11.10.0/firebase-messaging-compat.js');
