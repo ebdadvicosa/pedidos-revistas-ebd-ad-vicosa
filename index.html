@@ -62,7 +62,7 @@
   </style>
   <link rel="stylesheet" href="css/tutoriais.css?v=1">
   <link rel="stylesheet" href="css/painel-premium.css?v=1.2.1">
-  <link rel="stylesheet" href="css/notificacoes.css?v=1.3">
+  <link rel="stylesheet" href="css/notificacoes.css?v=1.4">
   <script defer src="js/instalar-app.js?v=1.2.2"></script>
 </head>
 <body class="splash-active">
@@ -622,7 +622,7 @@
 
   <footer class="footer">
     <span>Escola Bíblica Dominical • AD Viçosa</span>
-    <span class="premium-version">Versão 1.3</span>
+    <span class="premium-version">Versão 1.4</span>
     <nav aria-label="Informações legais" style="display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin:8px 0;"><a href="privacidade.html" style="color:#0b4f86;text-decoration:underline;">Política de Privacidade</a><a href="termos.html" style="color:#0b4f86;text-decoration:underline;">Termos de Uso</a></nav>
     <button id="adminAccessBtn" class="footer-admin-link hidden" type="button">Área do Tesoureiro</button>
   </footer>
@@ -683,6 +683,16 @@
     </div>
     <p id="notificationStatus" role="status"></p>
     <div id="notificationList" class="notification-list" aria-label="Mensagens recentes"></div>
+    <section id="pushPanel" class="push-panel" hidden>
+      <strong>Avisos no dispositivo</strong>
+      <p>Receba alertas mesmo com o app fechado, quando o navegador permitir. Os detalhes ficam na central.</p>
+      <p id="pushStatus" role="status"></p>
+      <div class="notification-controls">
+        <button type="button" id="pushEnable" class="btn primary compact">Ativar avisos</button>
+        <button type="button" id="pushDisable" class="btn secondary compact" hidden>Desativar avisos</button>
+        <button type="button" id="pushTest" class="btn secondary compact" hidden>Enviar teste</button>
+      </div>
+    </section>
     <details id="notificationCompose" hidden>
       <summary>Enviar comunicado</summary>
       <form id="notificationForm">
@@ -830,7 +840,8 @@
   <script src="js/jspdf.umd.min.js" integrity="sha512-plOdviVmws4Y3JAvbnpfKb2hVxKM1lCwsi3vmElYRj+tiDLffZ4FVUj5a8vyKJ9pIgl8JCAHEJ4D1iUKBecswg==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
   <script src="config.js?v=H42"></script>
   <script src="js/bridge.js?v=H42-login3"></script>
-  <script src="js/app.js?v=1.3-notificacoes"></script>
+  <script src="js/push-config.js?v=1.4"></script>
+  <script src="js/app.js?v=1.4-push"></script>
   <script src="js/painel-premium.js?v=1.2" defer></script>
 </body>
 </html>

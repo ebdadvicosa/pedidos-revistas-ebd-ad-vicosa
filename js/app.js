@@ -93,8 +93,140 @@
   }
 
   // V1.3 — Central de notificações autenticada.
+  // V1.4 — ativação voluntária, independente por navegador/dispositivo.
+  const PUSH_VAPID='BEc93di9KU0sR3PrDab3ovfSh1LmljTToeIrNCa24NK7-wXil0E-oQ1QGX1G9BxC4IXUh_cL_REhVcSqrNruQJA';
+  const PUSH_DEVICE_KEY='ebd-push-device-v1';
+  let pushActive=false,pushBusy=false,pushEpoch=0,pushSdk=null,pushListener=null;
+  function pushDevice(create=false){
+    try{
+      let id=localStorage.getItem(PUSH_DEVICE_KEY);
+      if(!/^[a-f0-9]{64}$/.test(id||'')){
+        if(!create)return '';
+        id=Array.from(crypto.getRandomValues(new Uint8Array(32)),v=>v.toString(16).padStart(2,'0')).join('');
+        localStorage.setItem(PUSH_DEVICE_KEY,id);
+      }return id;
+    }catch(_){return '';}
+  }
+  function pushSupported(){return window.isSecureContext&&'Notification' in window&&'serviceWorker' in navigator&&'PushManager' in window;}
+  function pushStatusText(s){el('pushStatus').textContent=s;}
+  function pushDraw(){
+    el('pushEnable').hidden=pushActive;
+    el('pushDisable').hidden=!pushActive;
+    el('pushTest').hidden=!pushActive;
+    for(const id of ['pushEnable','pushDisable','pushTest'])el(id).disabled=pushBusy;
+  }
+  function pushReset(){
+    pushEpoch++;pushActive=false;pushBusy=false;el('pushPanel').hidden=true;
+    if(pushListener){pushListener();pushListener=null;}pushStatusText('');pushDraw();
+  }
+  async function pushInit(){
+    pushReset();
+    if(!state.boot?.push||!state.boot?.usuario)return;
+    const eligible=['TESOUREIRO','RESPONSAVEL','PENDENTE','REJEITADO'].includes(state.boot.usuario.perfil);
+    const id=pushDevice();
+    // Mesmo cadastro novo não recebe avisos de uma conta anterior neste navegador.
+    if(!eligible&&!id)return;
+    const epoch=pushEpoch;
+    if(eligible)el('pushPanel').hidden=false;
+    if(!pushSupported()){
+      pushStatusText('Este navegador não permite avisos push. No iPhone, instale o app na tela inicial antes de ativar.');
+      el('pushEnable').disabled=true;
+    }
+    if(!id){if(eligible&&pushSupported())pushStatusText('Avisos ainda não ativados neste dispositivo.');return;}
+    pushBusy=true;pushDraw();
+    try{
+      const r=await apiRequest({action:'pushStatus',deviceId:id});
+      if(epoch!==pushEpoch)return;
+      if(!r.ok)throw Error();
+      pushActive=r.ativo===true;
+      if(pushActive&&(!pushSupported()||Notification.permission!=='granted')){
+        const d=await apiRequest({action:'pushDesativar',deviceId:id});
+        if(epoch!==pushEpoch)return;
+        if(!d.ok)throw Error();pushActive=false;
+      }
+      if(pushActive){
+        pushStatusText('Avisos ativados neste dispositivo.');
+        try{
+          const m=await pushMessaging();
+          if(epoch!==pushEpoch)return;
+          const token=await m.api.getToken(m.messaging,{vapidKey:PUSH_VAPID,serviceWorkerRegistration:m.reg});
+          if(epoch!==pushEpoch)return;
+          if(token&&state.boot.usuario.perfil!=='REJEITADO'){
+            const result=await apiRequest({action:'pushRegistrar',deviceId:id,pushToken:token});
+            if(epoch!==pushEpoch)return;if(!result.ok)throw Error();
+          }
+        }catch(_){if(epoch===pushEpoch)pushStatusText('Avisos cadastrados. Não foi possível verificar a conexão agora.');}
+      }else if(eligible&&pushSupported())pushStatusText(Notification.permission==='denied'?'Avisos bloqueados nas configurações do navegador.':'Avisos ainda não ativados neste dispositivo.');
+    }catch(_){if(epoch===pushEpoch)pushStatusText('Não foi possível consultar os avisos deste dispositivo.');}
+    finally{if(epoch===pushEpoch){pushBusy=false;pushDraw();if(!pushSupported()||state.boot?.usuario?.perfil==='REJEITADO'&&!pushActive)el('pushEnable').disabled=true;}}
+  }
+  function pushTimeout(p,ms=15000){return Promise.race([p,new Promise((_,reject)=>setTimeout(()=>reject(Error('Timeout')),ms))]);}
+  async function pushMessaging(){
+    const reg=await pushTimeout(navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'}));
+    try{await pushTimeout(reg.update(),8000);}catch(_){}
+    await pushTimeout(navigator.serviceWorker.ready);
+    if(reg.installing||reg.waiting){
+      const w=reg.installing||reg.waiting;
+      if(w.state!=='activated')await pushTimeout(new Promise(resolve=>w.addEventListener('statechange',()=>{if(w.state==='activated'||w.state==='redundant')resolve();})));
+    }
+    const worker=reg.active;
+    if(!worker)throw Error('Worker');
+    const ready=await pushTimeout(new Promise(resolve=>{const channel=new MessageChannel();channel.port1.onmessage=e=>{channel.port1.close();resolve(e.data===true);};worker.postMessage('EBD_PUSH_READY',[channel.port2]);}),5000);
+    if(!ready)throw Error('Worker FCM');
+    if(!pushSdk){
+      const [app,api]=await pushTimeout(Promise.all([import('https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js'),import('https://www.gstatic.com/firebasejs/11.10.0/firebase-messaging.js')]));
+      if(!await api.isSupported())throw Error('Unsupported');
+      const firebaseApp=app.getApps().find(a=>a.name==='[DEFAULT]')||app.initializeApp(window.EBD_PUSH_CONFIG);
+      pushSdk={api,messaging:api.getMessaging(firebaseApp)};
+    }
+    if(!pushListener)pushListener=pushSdk.api.onMessage(pushSdk.messaging,()=>{if(state.boot?.usuario){toast('Nova notificação da EBD.');void notifRefresh();}});
+    return {...pushSdk,reg};
+  }
+  async function pushEnable(){
+    if(pushBusy||!pushSupported()||!state.boot?.push)return;
+    const id=pushDevice(true),epoch=pushEpoch;
+    if(!id){pushStatusText('Não foi possível identificar este navegador.');return;}
+    pushBusy=true;pushDraw();
+    try{
+      // O pedido de permissão ocorre no gesto do usuário, antes de chamadas de rede.
+      const permission=await Notification.requestPermission();
+      if(epoch!==pushEpoch)return;
+      if(permission!=='granted'){pushStatusText('Permissão não concedida. Você pode alterar isso nas configurações do navegador.');return;}
+      const m=await pushMessaging();if(epoch!==pushEpoch)return;
+      const token=await m.api.getToken(m.messaging,{vapidKey:PUSH_VAPID,serviceWorkerRegistration:m.reg});
+      if(epoch!==pushEpoch)return;
+      if(!token)throw Error();
+      const r=await apiRequest({action:'pushRegistrar',deviceId:id,pushToken:token});
+      if(epoch!==pushEpoch)return;if(!r.ok){pushStatusText(r.message);return;}
+      pushActive=true;pushStatusText('Avisos ativados neste dispositivo. Você pode enviar um teste.');
+    }catch(_){if(epoch===pushEpoch)pushStatusText('Não foi possível ativar. Use um navegador compatível; no iPhone, instale o app na tela inicial. Tente novamente.');}
+    finally{if(epoch===pushEpoch){pushBusy=false;pushDraw();}}
+  }
+  async function pushDeleteLocal(){
+    try{if(pushSdk)await pushTimeout(pushSdk.api.deleteToken(pushSdk.messaging),3000);}
+    catch(_){/* O servidor revoga a associação independentemente do navegador. */}
+  }
+  async function pushDisable(){
+    if(pushBusy)return;const epoch=pushEpoch;pushBusy=true;pushDraw();
+    try{
+      const r=await apiRequest({action:'pushDesativar',deviceId:pushDevice()});
+      if(epoch!==pushEpoch)return;if(!r.ok){pushStatusText(r.message);return;}
+      pushActive=false;await pushDeleteLocal();if(epoch===pushEpoch)pushStatusText('Avisos desativados neste dispositivo.');
+    }catch(_){if(epoch===pushEpoch)pushStatusText('Não foi possível desativar. Tente novamente.');}
+    finally{if(epoch===pushEpoch){pushBusy=false;pushDraw();}}
+  }
+  async function pushTest(){
+    if(pushBusy||!pushActive)return;const epoch=pushEpoch;pushBusy=true;pushDraw();
+    try{
+      const r=await apiRequest({action:'pushTeste',deviceId:pushDevice()});
+      if(epoch!==pushEpoch)return;pushStatusText(r.ok?'Teste aceito pelo Firebase. Verifique os avisos no dispositivo.':r.message);
+    }catch(_){if(epoch===pushEpoch)pushStatusText('Não foi possível enviar o teste.');}
+    finally{if(epoch===pushEpoch){pushBusy=false;pushDraw();}}
+  }
+
   let notifItems=[],notifBusy=false,notifTimer=null,notifEpoch=0;
   function notifStop(){
+    pushReset();
     notifEpoch++;notifSendPending=null;clearInterval(notifTimer);notifTimer=null;notifItems=[];notifBusy=false;
     el('notificationBtn').hidden=true;el('notificationCount').textContent='';
     el('notificationList').replaceChildren();el('notificationForm').reset();el('notificationSend').disabled=false;el('notificationStatus').textContent='';
@@ -109,6 +241,7 @@
     if(isAdmin())for(const u of state.boot.unidades)sel.add(new Option(u.nome,u.id));
     notifAudience();
     void notifRefresh();
+    void pushInit();
     notifTimer=setInterval(()=>{if(!document.hidden)void notifRefresh();},90000);
   }
   function notifAudience(){
@@ -167,6 +300,9 @@
     if(epoch===notifEpoch&&notifSendPending===null)void notifRefresh();
   }
   function notifBind(){
+    el('pushEnable').addEventListener('click',pushEnable);
+    el('pushDisable').addEventListener('click',pushDisable);
+    el('pushTest').addEventListener('click',pushTest);
     el('notificationBtn').addEventListener('click',()=>{el('notificationDialog').showModal();void notifRefresh();});
     el('notificationClose').addEventListener('click',()=>el('notificationDialog').close());
     el('notificationRefresh').addEventListener('click',notifRefresh);
@@ -265,7 +401,7 @@
     return result;
   }
   async function logout(){
-    try{const r=await apiRequest({action:'logout'});if(!r.ok)throw new Error(r.message);draftClear();EBD_AUTH.clear();location.replace(location.pathname);}
+    try{const r=await apiRequest({action:'logout',deviceId:pushDevice()});if(!r.ok)throw new Error(r.message);await pushDeleteLocal();draftClear();EBD_AUTH.clear();location.replace(location.pathname);}
     catch(e){toast('Não foi possível encerrar a sessão. Tente novamente.',true);}
   }
   function bindEvents() {

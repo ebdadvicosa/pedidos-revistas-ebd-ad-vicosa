@@ -20,3 +20,8 @@
 #notificationForm label{display:grid;gap:5px;font-size:.9rem;font-weight:650}
 #notificationForm input,#notificationForm textarea,#notificationForm select{width:100%;min-width:0;font:inherit;border:1px solid #bfd1d8;border-radius:10px;padding:11px;background:#fff;color:#14354b}
 @media(max-width:760px){.notification-identity{width:100%;justify-content:space-between;gap:6px}.notification-dialog{padding:15px}.notification-button-label{display:none}.notification-controls .btn{font-size:.8rem;min-height:44px}}
+.push-panel{background:#eef5f8;border:1px solid #c4dbe5;border-radius:12px;padding:14px;margin:12px 0 16px}
+.push-panel p{font-size:.86rem;color:#3c586a;margin:6px 0}
+.push-panel .notification-controls{margin:10px 0 0}
+.push-panel[hidden],.push-panel button[hidden]{display:none!important}
+#pushStatus{font-weight:650}
