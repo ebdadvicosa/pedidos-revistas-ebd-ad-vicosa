@@ -35,7 +35,47 @@
     deferredPrompt = null;
     sync();
   });
+  function initShare() {
+    const shareButton = document.getElementById('appShareBtn');
+    const status = document.getElementById('appShareStatus');
+    const linkField = document.getElementById('appShareLink');
+    if (!shareButton || !status || !linkField) return;
+    // Never share the current URL: it may contain an authentication callback.
+    const url = 'https://ebdadvicosa.github.io/pedidos-revistas-ebd-ad-vicosa/';
+    const title = 'Pedidos de Revistas EBD - AD Viçosa';
+    const report = message => { status.textContent = message; status.hidden = false; };
+    shareButton.addEventListener('click', async () => {
+      status.hidden = true;
+      linkField.hidden = true;
+      shareButton.disabled = true;
+      try {
+        if (typeof navigator.share === 'function') {
+          try {
+            await navigator.share({ title, text: 'Acesse o aplicativo de pedidos de revistas da EBD.', url });
+            return;
+          } catch (error) {
+            if (error && error.name === 'AbortError') return;
+          }
+        }
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+          try {
+            await navigator.clipboard.writeText(url);
+            report('Link copiado! Cole na conversa em que deseja compartilhar.');
+            return;
+          } catch (_) { /* Manual copy remains available. */ }
+        }
+        linkField.value = url;
+        linkField.hidden = false;
+        report('Copie o link oficial abaixo para compartilhar.');
+        linkField.focus();
+        linkField.select();
+      } finally {
+        shareButton.disabled = false;
+      }
+    });
+  }
   function init() {
+    initShare();
     if (!panel() || !button()) return;
     sync();
     button().addEventListener('click', async () => {

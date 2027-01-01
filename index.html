@@ -36,19 +36,26 @@
   <link rel="manifest" href="manifest.webmanifest?v=2">
   <link rel="stylesheet" href="css/style.css?v=H42">
   <style>
-    #pwaInstallPanel { margin: 0 auto 16px; max-width: 550px; padding: 13px 16px; border: 1px solid #d1e5e9; border-radius: 18px; background: #f6fcff; color: #164d69; }
+    #pwaInstallPanel { display: none; margin: 0 auto 10px; max-width: 550px; padding: 13px 16px; border: 1px solid #d1e5e9; border-radius: 18px; background: #f6fcff; color: #164d69; }
     #pwaInstallPanel[hidden], #pwaInstallHelp[hidden] { display: none !important; }
     .pwa-install-row { display: flex; align-items: center; gap: 12px; }
     .pwa-install-row img { width: 42px; height: 42px; border-radius: 12px; flex: none; }
     .pwa-install-row strong { flex: 1; font-size: .96rem; line-height: 1.3; }
     #pwaInstallBtn { min-height: 44px; margin: 0; white-space: nowrap; padding: 10px 15px; }
     #pwaInstallHelp { margin: 12px 0 2px; color: #345a69; line-height: 1.5; font-size: .88rem; }
+    #appActionsPanel { margin: 30px auto 0; max-width: 550px; width: 100%; }
+    .app-share-row { text-align: center; }
+    #appShareBtn { min-height: 44px; margin: 0; padding: 10px 18px; }
+    #appShareStatus { margin: 8px 0 0; color: #164d69; font-size: .88rem; }
+    #appShareLink { width: 100%; margin: 8px auto 0; font-size: .85rem; }
+    #appShareStatus[hidden], #appShareLink[hidden] { display: none !important; }
+    @media (hover: none) and (pointer: coarse) { #pwaInstallPanel:not([hidden]) { display: block; } }
     @media (max-width: 370px) { .pwa-install-row { flex-wrap: wrap; } #pwaInstallBtn { width: 100%; } }
     @media (display-mode: standalone), (display-mode: fullscreen), (display-mode: minimal-ui) { #pwaInstallPanel { display: none !important; } }
   </style>
   <link rel="stylesheet" href="css/tutoriais.css?v=1">
   <link rel="stylesheet" href="css/painel-premium.css?v=1.2.1">
-  <script defer src="js/instalar-app.js?v=1"></script>
+  <script defer src="js/instalar-app.js?v=1.2.2"></script>
 </head>
 <body class="splash-active">
   <div id="splashScreen" class="splash-screen" role="presentation" aria-hidden="true">
@@ -76,14 +83,6 @@
   </header>
 
   <main class="app-shell">
-    <section id="pwaInstallPanel" aria-label="Instalação do aplicativo" hidden>
-      <div class="pwa-install-row">
-        <img src="img/icon-192-claro.png" alt="" width="42" height="42">
-        <strong>Tenha o aplicativo na sua tela inicial</strong>
-        <button id="pwaInstallBtn" type="button" class="btn secondary compact" aria-controls="pwaInstallHelp" aria-expanded="false">Instalar app</button>
-      </div>
-      <p id="pwaInstallHelp" role="status" hidden></p>
-    </section>
     <div id="accountBar" class="panel h4-account hidden">
       <div><strong id="accountRole"></strong><small id="accountEmail"></small></div>
       <div class="actions"><button id="historyBtn" type="button" class="btn secondary compact">Meus pedidos</button><button type="button" class="btn secondary compact" data-tutorial="responsavel">Como fazer pedido</button><button id="accountLogout" type="button" class="btn secondary compact">Sair</button></div>
@@ -597,11 +596,28 @@
       </section>
     </section>
 
+    <section id="appActionsPanel" aria-label="Instalar ou compartilhar o aplicativo">
+    <section id="pwaInstallPanel" aria-label="Instalação do aplicativo" hidden>
+      <div class="pwa-install-row">
+        <img src="img/icon-192-claro.png" alt="" width="42" height="42">
+        <strong>Tenha o aplicativo na sua tela inicial</strong>
+        <button id="pwaInstallBtn" type="button" class="btn secondary compact" aria-controls="pwaInstallHelp" aria-expanded="false">Instalar app</button>
+      </div>
+      <p id="pwaInstallHelp" role="status" hidden></p>
+    </section>
+      <div class="app-share-row">
+        <button id="appShareBtn" type="button" class="btn secondary compact">
+          <span aria-hidden="true">↗</span> Compartilhar app
+        </button>
+        <p id="appShareStatus" role="status" hidden></p>
+        <input id="appShareLink" aria-label="Link oficial para copiar" type="url" readonly hidden>
+      </div>
+    </section>
   </main>
 
   <footer class="footer">
     <span>Escola Bíblica Dominical • AD Viçosa</span>
-    <span class="premium-version">Versão 1.2.1</span>
+    <span class="premium-version">Versão 1.2.2</span>
     <nav aria-label="Informações legais" style="display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin:8px 0;"><a href="privacidade.html" style="color:#0b4f86;text-decoration:underline;">Política de Privacidade</a><a href="termos.html" style="color:#0b4f86;text-decoration:underline;">Termos de Uso</a></nav>
     <button id="adminAccessBtn" class="footer-admin-link hidden" type="button">Área do Tesoureiro</button>
   </footer>
