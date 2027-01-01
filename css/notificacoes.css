@@ -52,8 +52,12 @@
 .notification-item:not(.is-unread) .notification-open-label{background:#e5f3f7;color:#075779;border-color:#9fc7d5;box-shadow:none}
 .notification-item:not(.is-unread) .notification-open:hover .notification-open-label{background:#d6eaf0}
 @media(max-width:760px){
-  .notification-identity{width:100%;flex:1 1 100%;display:grid;grid-template-columns:minmax(0,1fr);gap:10px;align-items:start}
-  #notificationBtn{width:100%;justify-content:center;min-height:50px;font-size:.96rem}
+  /* V1.4.5 — compacto no celular; lado a lado quando houver espaço. */
+  .notification-identity{width:100%;flex:1 1 100%;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+  .notification-identity>div{flex:1 1 145px;min-width:0}
+  #notificationBtn{flex:0 1 auto;width:auto;max-width:100%;justify-content:center;min-height:44px;padding:8px 10px;gap:6px;font-size:.84rem;border-radius:11px}
+  .notification-bell{font-size:1rem}
+  #notificationCount:not(:empty){min-width:20px;padding:3px 5px;font-size:.73rem}
   .notification-open-label{min-height:48px}
 }
 @media(prefers-reduced-motion:reduce){.notification-arrived .notification-bell{animation:none}}
