@@ -62,7 +62,7 @@
   </style>
   <link rel="stylesheet" href="css/tutoriais.css?v=1">
   <link rel="stylesheet" href="css/painel-premium.css?v=1.2.1">
-  <link rel="stylesheet" href="css/notificacoes.css?v=1.4.5">
+  <link rel="stylesheet" href="css/notificacoes.css?v=1.5.0">
   <script defer src="js/instalar-app.js?v=1.2.2"></script>
 </head>
 <body class="splash-active">
@@ -135,6 +135,7 @@
       <div class="actions"><button id="historyBack" class="btn secondary compact">← Voltar</button></div>
       <h1>Histórico de pedidos</h1>
       <label class="field"><span>Congregação</span><select id="historyUnit"></select></label>
+      <button id="historyRefresh" class="btn secondary compact" type="button">Atualizar pedidos e pagamentos</button>
       <div id="historyList"></div>
     </section>
     <section id="usersView" class="panel hidden">
@@ -559,21 +560,29 @@
           <div class="admin-section-head">
             <div>
               <span class="eyebrow">Financeiro</span>
-              <h2>Valores por Sede / Congregação</h2>
+              <h2>Recebimentos por Sede / Congregação</h2>
               <p id="adminFinanceHelp">Cadastre os valores na seção <strong>Preços das revistas</strong> deste painel. Depois confira cada pedido para gerar o demonstrativo.</p>
             </div>
             <div id="adminPriceStatus" class="price-status-chip">—</div>
           </div>
+          <div class="pay-metrics pay-dashboard">
+            <div class="pay-metric"><small>Total calculado</small><strong id="adminFinancialCalculated">—</strong></div>
+            <div class="pay-metric"><small>Total conferido</small><strong id="adminFinancialConfirmed">—</strong></div>
+            <div class="pay-metric pay-good"><small>Recebido líquido</small><strong id="paymentTotal">—</strong></div>
+            <div class="pay-metric pay-partial"><small>A receber (conferidos)</small><strong id="paymentBalance">—</strong></div>
+            <div class="pay-metric"><small>Pedidos quitados</small><strong id="paymentSettled">—</strong></div>
+          </div>
+          <div class="pay-toolbar">
+            <label>Situação do pagamento<select id="paymentFilter">
+              <option value="TODOS">Todas</option><option value="PENDENTE">Pendentes</option><option value="PARCIAL">Parciais</option><option value="QUITADO">Quitados</option><option value="AGUARDANDO CONFERENCIA">A conferir</option><option value="SEM_PEDIDO">Sem pedido</option>
+            </select></label>
+            <button id="paymentCSV" class="btn secondary compact" type="button">Exportar CSV (Excel)</button>
+            <button id="paymentPDF" class="btn secondary compact" type="button">Exportar PDF</button>
+          </div>
           <div class="admin-table-wrap">
-            <table class="admin-table financial-table">
-              <thead>
-                <tr><th>Sede / Congregação</th><th>Exemplares</th><th>Valor</th><th>Situação</th></tr>
-              </thead>
+            <table class="admin-table financial-table pay-table">
+              <thead><tr><th>Sede / Congregação</th><th>Exemplares</th><th>Pedido</th><th>Recebido</th><th>Saldo conferido</th><th>Pagamento</th><th>Ação</th></tr></thead>
               <tbody id="adminFinanceBody"></tbody>
-              <tfoot>
-                <tr><th colspan="2">TOTAL CALCULADO</th><th id="adminFinancialCalculated">R$ 0,00</th><th></th></tr>
-                <tr><th colspan="2">TOTAL CONFERIDO</th><th id="adminFinancialConfirmed">R$ 0,00</th><th></th></tr>
-              </tfoot>
             </table>
           </div>
         </section>
@@ -624,7 +633,7 @@
 
   <footer class="footer">
     <span>Escola Bíblica Dominical • AD Viçosa</span>
-    <span class="premium-version">Versão 1.4.5</span>
+    <span class="premium-version">Versão 1.5.0</span>
     <nav aria-label="Informações legais" style="display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin:8px 0;"><a href="privacidade.html" style="color:#0b4f86;text-decoration:underline;">Política de Privacidade</a><a href="termos.html" style="color:#0b4f86;text-decoration:underline;">Termos de Uso</a></nav>
     <button id="adminAccessBtn" class="footer-admin-link hidden" type="button">Área do Tesoureiro</button>
   </footer>
@@ -660,6 +669,7 @@
         <a id="adminOrderWhatsappBtn" class="btn whatsapp" href="#" target="_blank" rel="noopener noreferrer">Enviar demonstrativo</a>
         <button id="adminMarkSentBtn" class="btn secondary" type="button">Marcar como enviado</button>
       </div>
+      <div id="adminOrderPayments"></div>
       <p class="financial-disclaimer">O PDF apresenta quantidades e valores. O demonstrativo financeiro é não fiscal.</p>
     </div>
   </div>
@@ -843,7 +853,7 @@
   <script src="config.js?v=H42"></script>
   <script src="js/bridge.js?v=1.4.3"></script>
   <script src="js/push-config.js?v=1.4.1"></script>
-  <script src="js/app.js?v=1.4.4"></script>
+  <script src="js/app.js?v=1.5.0"></script>
   <script src="js/painel-premium.js?v=1.2" defer></script>
 </body>
 </html>

@@ -182,7 +182,7 @@
       const firebaseApp=app.getApps().find(a=>a.name==='[DEFAULT]')||app.initializeApp(window.EBD_PUSH_CONFIG);
       pushSdk={api,messaging:api.getMessaging(firebaseApp)};
     }
-    if(!pushListener)pushListener=pushSdk.api.onMessage(pushSdk.messaging,()=>{if(state.boot?.usuario){toast('Nova notificação da EBD.');void notifRefresh();}});
+    if(!pushListener)pushListener=pushSdk.api.onMessage(pushSdk.messaging,()=>{if(state.boot?.usuario){toast('Nova notificação da EBD.');void notifRefresh();if(!el('historyView').classList.contains('hidden'))void loadHistory();}});
     return {...pushSdk,reg};
   }
   async function pushEnable(){
@@ -450,6 +450,7 @@
 
   function getApiUrl(){return window.APP_CONFIG?.GAS_WEB_APP_URL;}
   function showLogin(message=''){
+    pendingPaymentRequests.clear();el('historyList').replaceChildren();
     state.boot=null; state.lastSubmittedOrder=null;state.existingOrder=null;state.admin.dashboard=null;
     notifStop();
     closeAdminOrderModal();
@@ -533,7 +534,7 @@
     if(['AUTH_REQUIRED','ACCOUNT_REVOKED'].includes(result?.code)){
       await EBD_AUTH.clear();showLogin(result.message);
     }else if(result?.code==='FORBIDDEN'&&data.action==='bootstrap'){await EBD_AUTH.clear();showLogin(result.message);}
-    if(result?.ok&&['salvarPedido','adminConferirPedido','adminMarcarComprovanteEnviado','adminAlterarPedidos','adminDecidirAcesso'].includes(data.action)&&state.boot?.notificacoes)window.setTimeout(()=>void notifRefresh(),400);
+    if(result?.ok&&['salvarPedido','adminRegistrarRecebimento','adminEstornarRecebimento','adminConferirPedido','adminMarcarComprovanteEnviado','adminAlterarPedidos','adminDecidirAcesso'].includes(data.action)&&state.boot?.notificacoes)window.setTimeout(()=>void notifRefresh(),400);
     return result;
   }
   async function logout(){
@@ -609,6 +610,10 @@
     el('historyBtn').addEventListener('click',openHistory);
     el('historyBack').addEventListener('click',()=>location.reload());
     el('historyUnit').addEventListener('change',loadHistory);
+    el('historyRefresh').addEventListener('click',()=>void loadHistory());
+    el('paymentFilter').addEventListener('change',renderPaymentRows);
+    el('paymentCSV').addEventListener('click',()=>paymentExport('csv'));
+    el('paymentPDF').addEventListener('click',()=>paymentExport('pdf'));
     el('adminUsersBtn').addEventListener('click',openUsers);
     el('adminAuditBtn').addEventListener('click',openAudit);
     el('usersBack').addEventListener('click',openAdmin);
@@ -919,7 +924,7 @@
         const title=document.createElement('strong');title.textContent=`${ordinal(p.trimestre)} Trimestre de ${p.ano} • ${p.unidade}`;
         const detail=document.createElement('p');detail.textContent=`${p.protocolo} • ${p.total} exemplares • ${totalPriceText(p.valorTotal)}`;
         const pdf=document.createElement('button');pdf.className='btn secondary compact';pdf.textContent='Baixar PDF';pdf.onclick=async()=>{try{const data=buildAdminOrderPdfData(p);downloadBlob(await generateOrderPdf(data),buildOrderPdfFilename(data));}catch(e){toast('Não foi possível gerar o PDF.',true);}};
-        card.append(title,detail,pdf);
+        card.append(title,detail,pdf,paymentPanel(p));
         if(focus?.tela==='meuPedido'&&p.ano===Number(focus.ano)&&p.trimestre===Number(focus.trimestre)&&p.unidadeId===focus.unidadeId){
           selectedCard=card;
           const status=document.createElement('p');status.textContent='Situação financeira: '+(p.situacaoFinanceira||'Não informada');card.append(status);
@@ -2062,28 +2067,156 @@
         : 'Preços não preparados';
       statusChip.classList.toggle('complete', completos);
       statusChip.classList.toggle('pending', !completos);
-      el('adminFinanceHelp').innerHTML = 'Cadastre os valores na seção <strong>Preços das revistas</strong> deste painel. Depois confira cada pedido para gerar o demonstrativo.';
+      el('adminFinanceHelp').textContent = 'Confira os valores de cada pedido antes de registrar recebimentos. Use Ver pedido para visualizar o histórico, registrar pagamentos ou estornos.';
     } else {
-      statusChip.textContent = 'Histórico — somente leitura';
+      statusChip.textContent = 'Histórico do trimestre';
       statusChip.classList.add('complete');
       statusChip.classList.remove('pending');
-      el('adminFinanceHelp').textContent = 'Valores e situações preservados do trimestre selecionado.';
+      el('adminFinanceHelp').textContent = 'Pedidos antigos permanecem somente para consulta; recebimentos e estornos podem ser registrados no trimestre selecionado.';
     }
-
-    el('adminFinanceBody').innerHTML = (financeiro.linhas || []).map(item => {
-      const situacao = String(item.situacao || '—');
-      const cls = financialStatusClass(situacao);
-      return `
-        <tr>
-          <td>${escapeHtml(item.nome)}</td>
-          <td>${Number(item.exemplares || 0) || '—'}</td>
-          <td>${item.valor == null ? '—' : formatCurrency(item.valor)}</td>
-          <td><span class="finance-status ${cls}">${escapeHtml(situacao)}</span></td>
-        </tr>`;
-    }).join('');
 
     el('adminFinancialCalculated').textContent = formatCurrency(financeiro.totalCalculado || 0);
     el('adminFinancialConfirmed').textContent = formatCurrency(financeiro.totalConferido || 0);
+    el('paymentTotal').textContent=financeiro.totalPago==null?'—':formatCurrency(financeiro.totalPago);
+    el('paymentBalance').textContent=financeiro.saldoConferido==null?'—':formatCurrency(financeiro.saldoConferido);
+    el('paymentSettled').textContent=financeiro.quitados==null?'—':String(financeiro.quitados);
+    renderPaymentRows();
+  }
+
+  // V1.5.0 — recebimentos confirmados pela tesouraria, separados da conferência.
+  const PAY_LABELS={PIX:'PIX',DINHEIRO:'Dinheiro',TRANSFERENCIA:'Transferência',CARTAO:'Cartão',OUTRO:'Outra forma'};
+  const PAY_STATES={'AGUARDANDO CONFERENCIA':'A conferir',QUITADO:'Quitado',PARCIAL:'Parcial',PENDENTE:'Pendente'};
+  const pendingPaymentRequests=new Map();
+  function paymentElement(tag,cls,text){
+    const x=document.createElement(tag);if(cls)x.className=cls;if(text!==undefined)x.textContent=text;return x;
+  }
+  function paymentToday(){
+    const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
+    const get=t=>parts.find(x=>x.type===t).value;
+    return get('year')+'-'+get('month')+'-'+get('day');
+  }
+  function paymentCents(value){
+    const v=String(value).trim();if(!/^\d{1,12}(?:[,.]\d{1,2})?$/.test(v))return null;
+    const [a,b='']=v.replace(',','.').split('.'),c=Number(a)*100+Number((b+'00').slice(0,2));
+    return Number.isSafeInteger(c)&&c>0?c:null;
+  }
+  function paymentState(s){return PAY_STATES[s]||'Sem pedido';}
+  function paymentTone(s){return s==='QUITADO'?'pay-good':s==='PARCIAL'?'pay-partial':s==='PENDENTE'?'pay-due':'pay-neutral';}
+  function paymentAmount(n){return n==null?'—':formatCurrency(n);}
+  function paymentButton(label,cls,fn){const b=paymentElement('button','btn '+cls+' compact',label);b.type='button';b.onclick=fn;return b;}
+  function paymentPanel(order,admin=false){
+    const box=paymentElement('section','pay-panel'),p=order.pagamentos;
+    box.append(paymentElement('h3','','Controle de pagamentos'));
+    if(!p){box.append(paymentElement('p','muted','Módulo de recebimentos indisponível. Atualize o sistema.'));return box;}
+    const badge=paymentElement('span','pay-badge '+paymentTone(p.situacao),paymentState(p.situacao));box.append(badge);
+    const metrics=paymentElement('div','pay-metrics');
+    for(const [label,val] of [['Valor do pedido',order.valorTotal],['Total recebido',p.valorPago],['Saldo a pagar',p.conferido?p.saldo:null]]){
+      const m=paymentElement('div','pay-metric');m.append(paymentElement('small','',label),paymentElement('strong','',paymentAmount(val)));metrics.append(m);
+    }
+    box.append(metrics);
+    if(!p.conferido)box.append(paymentElement('p','muted','Aguardando a conferência dos valores pela tesouraria.'));
+    if(p.conferido&&order.valorTotal>0){
+      const progress=paymentElement('progress','pay-progress');progress.max=100;progress.value=Math.min(100,Math.round(100*p.valorPago/order.valorTotal));progress.setAttribute('aria-label','Percentual pago');box.append(progress);
+    }
+    const list=paymentElement('div','pay-records');list.append(paymentElement('h4','','Histórico de pagamentos'));
+    if(!p.historico.length)list.append(paymentElement('p','muted','Nenhum pagamento registrado.'));
+    for(const h of [...p.historico].reverse()){
+      const row=paymentElement('div','pay-record'),title=paymentElement('strong','', (h.tipo==='ESTORNO'?'Estorno — ':'')+paymentAmount(h.valor));
+      row.append(title,paymentElement('p','',formatDate(h.data)+' • '+(PAY_LABELS[h.forma]||h.forma)+(h.estornado?' • Estornado':'')));
+      row.append(paymentElement('small','muted','Registrado em '+formatDateTime(h.registradoEm)));
+      if(admin){
+        if(h.registradoPor)row.append(paymentElement('p','muted','Por: '+h.registradoPor));
+        if(h.referencia)row.append(paymentElement('p','','Referência: '+h.referencia));
+        if(h.observacao)row.append(paymentElement('p','','Observação: '+h.observacao));
+        if(h.tipo==='RECEBIMENTO'&&!h.estornado){
+          row.append(paymentButton('Estornar recebimento','secondary',()=>{
+            if(state.admin.isBusy)return;
+            const reason=window.prompt('Motivo do estorno de '+paymentAmount(h.valor)+'?');
+            if(!reason||reason.trim().length<3)return;
+            if(!window.confirm('Registrar estorno de '+paymentAmount(h.valor)+' para '+order.unidade+'? O registro original será preservado.'))return;
+            void submitPayment(order,{action:'adminEstornarRecebimento',recebimentoId:h.id,motivo:reason.trim()});
+          }));
+        }
+      }
+      list.append(row);
+    }
+    box.append(list);
+    if(admin&&p.podeRegistrar){
+      const form=paymentElement('form','pay-form');
+      form.append(paymentElement('h4','','Registrar recebimento'));
+      function field(label,input){const l=paymentElement('label','');l.append(paymentElement('span','',label),input);form.append(l);return input;}
+      const value=field('Valor recebido (R$)',paymentElement('input',''));value.type='text';value.inputMode='decimal';value.placeholder='Ex.: 300,00';value.value=Number(p.saldo).toFixed(2).replace('.',',');value.required=true;value.maxLength=16;
+      const date=field('Data do pagamento',paymentElement('input',''));date.type='date';date.value=paymentToday();date.max=paymentToday();date.min='2000-01-01';date.required=true;
+      const method=field('Forma de pagamento',paymentElement('select',''));method.required=true;method.append(new Option('Selecione',''));for(const k of Object.keys(PAY_LABELS))method.append(new Option(PAY_LABELS[k],k));
+      const ref=field('Referência do comprovante (opcional)',paymentElement('input',''));ref.maxLength=150;
+      const obs=field('Observação interna (opcional)',paymentElement('textarea',''));obs.maxLength=500;obs.rows=2;
+      const submit=paymentElement('button','btn primary','Confirmar recebimento');submit.type='submit';form.append(submit);
+      form.addEventListener('submit',async e=>{
+        e.preventDefault();if(state.admin.isBusy)return;
+        const c=paymentCents(value.value);
+        if(c===null||c>Math.round(p.saldo*100)){toast('Confira o valor: não pode superar o saldo.',true);return;}
+        if(!window.confirm('Confirmar recebimento de '+paymentAmount(c/100)+' de '+order.unidade+' no dia '+formatDate(date.value)+' por '+PAY_LABELS[method.value]+'?'))return;
+        submit.disabled=true;
+        try{await submitPayment(order,{action:'adminRegistrarRecebimento',centavos:c,data:date.value,forma:method.value,referencia:ref.value.trim(),observacao:obs.value.trim()});}
+        finally{submit.disabled=false;}
+      });
+      box.append(form);
+    }
+    return box;
+  }
+  async function submitPayment(order,data){
+    if(!isAdmin()||state.admin.isBusy||state.admin.currentOrder!==order)return;
+    const q={...data,ano:order.ano,trimestre:order.trimestre,unidadeId:order.unidadeId,protocolo:order.protocolo};
+    const fingerprint=JSON.stringify(q);
+    const requestId=pendingPaymentRequests.get(fingerprint)||createRequestId();pendingPaymentRequests.set(fingerprint,requestId);
+    state.admin.isBusy=true;beginBusy('Registrando operação financeira...');
+    try{
+      const r=await apiRequest({...q,requestId});
+      if(!r?.ok)throw Error(r?.message||'Não foi possível confirmar a operação.');
+      pendingPaymentRequests.delete(fingerprint);
+      const stillOpen=state.admin.currentOrder===order;
+      state.admin.isBusy=false;
+      await loadAdminDashboard();
+      if(stillOpen&&state.boot&&isAdmin()&&state.admin.currentOrder===order)await openAdminOrder(order.unidadeId);
+      toast(data.action==='adminRegistrarRecebimento'?'Recebimento registrado.':'Estorno registrado.');
+    }catch(e){toast((e.message||'Não foi possível confirmar a operação.')+' Consulte o histórico antes de repetir.',true);}
+    finally{state.admin.isBusy=false;endBusy();}
+  }
+  function paymentFilterRows(){
+    const rows=state.admin.dashboard?.financeiro?.linhas||[],filter=el('paymentFilter').value;
+    return rows.filter(x=>filter==='TODOS'||(filter==='SEM_PEDIDO'? !x.pagamento:x.pagamento?.situacao===filter));
+  }
+  function renderPaymentRows(){
+    const target=el('adminFinanceBody');target.replaceChildren();
+    for(const x of paymentFilterRows()){
+      const pr=x.pagamento,tr=paymentElement('tr','');
+      for(const value of [x.nome,x.exemplares||'—',paymentAmount(x.valor),paymentAmount(pr?.valorPago),pr?.conferido?paymentAmount(pr.saldo):'—']){
+        tr.append(paymentElement('td','',String(value)));
+      }
+      const status=paymentElement('td','');status.append(paymentElement('span','pay-badge '+paymentTone(pr?.situacao),paymentState(pr?.situacao)));tr.append(status);
+      const cell=paymentElement('td','');if(x.protocolo)cell.append(paymentButton('Ver pedido','secondary',()=>{if(!state.admin.isBusy)void openAdminOrder(x.unidadeId);}));else cell.textContent='—';tr.append(cell);target.append(tr);
+    }
+    if(!target.children.length){const row=paymentElement('tr',''),cell=paymentElement('td','','Nenhum registro para este filtro.');cell.colSpan=7;row.append(cell);target.append(row);}
+  }
+  function paymentExport(kind){
+    if(!isAdmin()||!state.admin.dashboard)return;
+    const p=state.admin.dashboard.periodo,rs=paymentFilterRows(),suffix=p.ano+'T'+p.trimestre;
+    const header=['Congregação','Protocolo','Exemplares','Valor do pedido','Recebido','Saldo conferido','Situação'];
+    const rows=rs.map(x=>[x.nome,x.protocolo,x.exemplares,paymentAmount(x.valor),paymentAmount(x.pagamento?.valorPago),x.pagamento?.conferido?paymentAmount(x.pagamento.saldo):'—',paymentState(x.pagamento?.situacao)]);
+    if(kind==='csv'){
+      // CSV UTF-8 compatível com Excel; protege conteúdo interpretado como fórmula.
+      const field=v=>{let s=String(v??'');if(/^[\s]*[=+@-]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';};
+      downloadBlob(new Blob(['\uFEFF'+[header,...rows].map(r=>r.map(field).join(';')).join('\r\n')],{type:'text/csv;charset=utf-8'}),'Recebimentos_'+suffix+'.csv');
+      return;
+    }
+    if(!window.jspdf?.jsPDF){toast('Gerador de PDF indisponível.',true);return;}
+    const doc=new window.jspdf.jsPDF({orientation:'landscape',unit:'mm',format:'a4'});
+    const cols=[{x:12,w:50},{x:65,w:54},{x:122,w:18},{x:144,w:29},{x:176,w:29},{x:208,w:35},{x:246,w:39}];
+    let y=0;
+    function head(){doc.setFontSize(17);doc.setTextColor(18,64,81);doc.text('Recebimentos EBD — AD Viçosa',12,15);doc.setFontSize(10);doc.text(p.trimestre+'º trimestre de '+p.ano+' | Filtro: '+(el('paymentFilter').selectedOptions[0]?.textContent||'Todos'),12,23);doc.setFontSize(9);header.forEach((s,i)=>doc.text(s,cols[i].x,34));doc.line(12,37,285,37);y=44;}
+    head();doc.setTextColor(30,50,60);
+    rows.forEach(r=>{const lines=r.map((v,i)=>doc.splitTextToSize(String(v),cols[i].w));const h=Math.max(...lines.map(x=>x.length))*5+3;if(y+h>190){doc.addPage();head();}lines.forEach((v,i)=>doc.text(v,cols[i].x,y));y+=h;});
+    doc.save('Recebimentos_'+suffix+'.pdf');
   }
 
   function renderAdminBetelSummary() {
@@ -2146,6 +2279,7 @@
       el('adminOrderFinancialTotal').textContent = order.valorTotal == null ? '—' : formatCurrency(order.valorTotal);
       renderAdminOrderFinancialStatus(order);
       configureAdminOrderFinancialActions(order);
+      el('adminOrderPayments').replaceChildren(paymentPanel(order,true));
       el('adminOrderModal').classList.remove('hidden');
       document.body.style.overflow = 'hidden';
     } catch (error) {
@@ -2160,6 +2294,7 @@
     const modal = el('adminOrderModal');
     if (modal) modal.classList.add('hidden');
     state.admin.currentOrder = null;
+    el('adminOrderPayments').replaceChildren();
     document.body.style.overflow = '';
   }
 
