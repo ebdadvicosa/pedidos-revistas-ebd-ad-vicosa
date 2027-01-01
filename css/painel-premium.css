@@ -59,3 +59,43 @@
 @media(max-width:1080px){.premium-layout{grid-template-columns:190px minmax(0,1fr);gap:14px}.premium-sidebar{padding:10px}#adminView .admin-grid{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:760px){.premium-admin-active .app-shell{width:calc(100% - 20px)}.premium-layout{display:block}.premium-sidebar{position:static;padding:8px;margin-bottom:16px;border-radius:14px}.premium-nav{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.premium-nav-item{min-height:44px;justify-content:center;text-align:center;font-size:.78rem;padding:8px 5px;line-height:1.2;border-color:#e1eaee}.premium-nav-item[aria-current=page]{box-shadow:none}#adminView .admin-dashboard-head{align-items:flex-start;padding:17px 15px;gap:12px;border-radius:16px}#adminView .admin-head-actions{justify-content:flex-start;gap:6px}#adminView .admin-head-actions .btn{font-size:.8rem;min-height:38px;padding:7px 12px}#adminView .admin-metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}#adminView .metric-card{padding:13px 12px;min-height:92px;border-radius:13px}#adminView .metric-card span{font-size:.76rem}#adminView .metric-card strong{font-size:1.8rem}#adminView .metric-card.money-tone strong{font-size:1.35rem}#adminView .admin-section,#adminView .admin-history-card,#adminView .admin-control-card,#adminView .admin-progress-card{padding:15px;border-radius:14px}#adminView .admin-grid{grid-template-columns:1fr;gap:0}.premium-module-title h2{font-size:1.28rem}}
 @media(prefers-reduced-motion:reduce){.premium-nav-item,#adminView .metric-card{transition:none}}
+
+/* V1.2.1 — contraste institucional e cores por função, somente administração. */
+body.premium-admin-active{background:#eef2f6;background-attachment:fixed}
+body.premium-admin-active::before,body.premium-admin-active::after{opacity:0;animation:none}
+#adminView .admin-dashboard-head{background:linear-gradient(115deg,#102d4b,#183f5e 67%,#0e6570);border:1px solid #204b63;box-shadow:0 12px 28px #162f4b20}
+#adminView .admin-dashboard-head .eyebrow{color:#f4d98f;border-color:#f4d98f77}
+#adminView .admin-dashboard-head .admin-head-actions .btn{color:#fff;border-color:#ffffff4a}
+#adminView .premium-sidebar{background:#182f46;border:1px solid #223e54;box-shadow:0 12px 26px #152f4722}
+#adminView .premium-nav-item{color:#e3eaf1;border-color:transparent;background:transparent;font-weight:650}
+#adminView .premium-nav-item:hover{color:#fff;background:#ffffff18}
+#adminView .premium-nav-item[aria-current=page]{background:#f4e7c7;color:#243b50;border-color:#e1c582;box-shadow:inset 4px 0 #c7973d;font-weight:800}
+#adminView .premium-nav-item:focus-visible{outline-color:#eac979}
+#adminView .admin-metrics .metric-card{border-width:1px!important;border-top-width:4px!important}
+#adminView .admin-metrics .metric-card:nth-child(1){background:#e8f0fb!important;border-color:#c7d8ed!important;border-top-color:#3a6fa4!important}
+#adminView .admin-metrics .metric-card:nth-child(1) strong{color:#173f72!important}
+#adminView .admin-metrics .metric-card:nth-child(2){background:#e6f5eb!important;border-color:#c7e4d0!important;border-top-color:#2a9663!important}
+#adminView .admin-metrics .metric-card:nth-child(2) strong{color:#17613c!important}
+#adminView .admin-metrics .metric-card:nth-child(3){background:#fff2d9!important;border-color:#efd9ad!important;border-top-color:#c48724!important}
+#adminView .admin-metrics .metric-card:nth-child(3) strong{color:#865006!important}
+#adminView .admin-metrics .metric-card:nth-child(4){background:linear-gradient(125deg,#105c69,#0b777a)!important;border-color:#155966!important;border-top-color:#51c7b8!important}
+#adminView .admin-metrics .metric-card:nth-child(4) span{color:#edf9f9!important}
+#adminView .admin-metrics .metric-card:nth-child(4) strong{color:#fff!important}
+#adminView .admin-metrics .metric-card:nth-child(5){background:#f0ecfa!important;border-color:#dfd4f0!important;border-top-color:#8064b3!important}
+#adminView .admin-metrics .metric-card:nth-child(5) strong{color:#59418f!important}
+#adminView .admin-metrics .metric-card:nth-child(6){background:#e4eee9!important;border-color:#cbded4!important;border-top-color:#4b8971!important}
+#adminView .admin-metrics .metric-card:nth-child(6) strong{color:#225f48!important}
+#adminView .admin-metrics .metric-card:not(:nth-child(4)) span{color:#394d60!important}
+#adminView .admin-progress-card{border-left:4px solid #2a9663}
+#adminView .admin-control-card{border-left:4px solid #3a6fa4}
+#adminView .admin-history-card::before{background:#3579a3}
+#adminView #adminPricesSection{border-top:3px solid #c48724}
+#adminView #adminFinanceSection{border-top:3px solid #2a9663}
+#adminView #adminBetelSection{border-top:3px solid #8064b3}
+#adminView #adminSettingsSection{border-top:3px solid #3a6fa4}
+#adminView .admin-table thead th{background:#e6edf5;color:#173e59}
+@media(max-width:760px){
+  #adminView .premium-sidebar{padding:9px}
+  #adminView .premium-nav-item{border-color:#ffffff26}
+  #adminView .premium-nav-item[aria-current=page]{box-shadow:none;border-color:#e1c582}
+}
