@@ -1,0 +1,22 @@
+.notification-identity{display:flex;gap:12px;align-items:center;flex-wrap:wrap;min-width:0}
+#notificationBtn[hidden],#notificationCompose[hidden],#notificationUnitLabel[hidden]{display:none!important}
+#notificationBtn{display:inline-flex;align-items:center;gap:6px;min-height:44px;white-space:nowrap}
+#notificationCount:not(:empty){background:#0d6973;color:#fff;border-radius:999px;padding:2px 7px;font-weight:800}
+.notification-dialog{width:min(620px,calc(100vw - 24px));max-height:88vh;max-height:88dvh;overflow:auto;margin:auto;padding:22px;border:1px solid #c8d9df;border-radius:20px;background:#fff;color:#14354b;box-shadow:0 18px 70px #0b26375c}
+.notification-dialog::backdrop{background:#0d263b96}
+.notification-header,.notification-controls{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.notification-header h2{margin:0;font-size:1.4rem}
+.notification-controls{justify-content:flex-start;margin:14px 0}
+#notificationStatus{color:#31566a;font-size:.9rem;margin:8px 0}
+.notification-list{display:grid;gap:8px;margin:8px 0 16px}
+.notification-item{border:1px solid #d7e2e8;padding:13px;border-radius:12px;background:#f8fafb;overflow-wrap:anywhere}
+.notification-item.is-unread{border-left:4px solid #07837d;background:#eef8f7}
+.notification-item strong,.notification-item small{display:block}
+.notification-item small{font-size:.78rem;color:#546f7b;margin-top:5px}
+.notification-item p{margin:8px 0;white-space:pre-wrap}
+#notificationCompose{border-top:1px solid #d6e2e7;padding-top:14px}
+#notificationCompose summary{font-weight:800;cursor:pointer}
+#notificationForm{display:grid;gap:12px;margin-top:15px}
+#notificationForm label{display:grid;gap:5px;font-size:.9rem;font-weight:650}
+#notificationForm input,#notificationForm textarea,#notificationForm select{width:100%;min-width:0;font:inherit;border:1px solid #bfd1d8;border-radius:10px;padding:11px;background:#fff;color:#14354b}
+@media(max-width:760px){.notification-identity{width:100%;justify-content:space-between;gap:6px}.notification-dialog{padding:15px}.notification-button-label{display:none}.notification-controls .btn{font-size:.8rem;min-height:44px}}

@@ -92,9 +92,94 @@
     window.setTimeout(dismiss, reduceMotion ? 600 : 2600);
   }
 
+  // V1.3 — Central de notificações autenticada.
+  let notifItems=[],notifBusy=false,notifTimer=null,notifEpoch=0;
+  function notifStop(){
+    notifEpoch++;notifSendPending=null;clearInterval(notifTimer);notifTimer=null;notifItems=[];notifBusy=false;
+    el('notificationBtn').hidden=true;el('notificationCount').textContent='';
+    el('notificationList').replaceChildren();el('notificationForm').reset();el('notificationSend').disabled=false;el('notificationStatus').textContent='';
+    if(el('notificationDialog').open)el('notificationDialog').close();
+  }
+  function notifStart(){
+    notifStop();
+    if(!state.boot?.notificacoes)return;
+    el('notificationBtn').hidden=false;
+    el('notificationCompose').hidden=!isAdmin();
+    const sel=el('notificationUnit');sel.replaceChildren(new Option('Selecione a congregação',''));
+    if(isAdmin())for(const u of state.boot.unidades)sel.add(new Option(u.nome,u.id));
+    notifAudience();
+    void notifRefresh();
+    notifTimer=setInterval(()=>{if(!document.hidden)void notifRefresh();},90000);
+  }
+  function notifAudience(){
+    const unit=el('notificationAudience').value==='UNIDADE';
+    el('notificationUnitLabel').hidden=!unit;el('notificationUnit').required=unit;
+  }
+  function notifStatus(s){el('notificationStatus').textContent=s;}
+  function notifRender(r){
+    notifItems=r.notificacoes||[];
+    const n=Number(r.naoLidas)||0;
+    el('notificationCount').textContent=n?String(n):'';
+    el('notificationBtn').setAttribute('aria-label','Notificações: '+n+' não lidas');
+    el('notificationMarkAll').disabled=n===0;
+    const list=el('notificationList');list.replaceChildren();
+    if(!notifItems.length){const p=document.createElement('p');p.className='muted';p.textContent='Nenhuma notificação por enquanto.';list.append(p);return;}
+    for(const item of notifItems){
+      const article=document.createElement('article');article.className='notification-item'+(item.lida?'':' is-unread');
+      const title=document.createElement('strong');title.textContent=item.titulo;
+      const time=document.createElement('small');time.textContent=formatDateTime(item.data);
+      const message=document.createElement('p');message.textContent=item.mensagem;
+      article.append(title,time,message);
+      if(!item.lida){const b=document.createElement('button');b.type='button';b.className='btn secondary compact';b.textContent='Marcar como lida';b.onclick=()=>notifMark([item.id]);article.append(b);}
+      list.append(article);
+    }
+  }
+  async function notifRefresh(){
+    if(notifBusy||!state.boot?.notificacoes)return;
+    const epoch=notifEpoch;notifBusy=true;
+    try{const r=await apiRead('notificacoesListar');if(epoch!==notifEpoch)return;if(!r.ok)throw Error(r.message);notifRender(r);notifStatus('');}
+    catch(e){if(epoch===notifEpoch)notifStatus(e.message||'Não foi possível atualizar.');}
+    finally{if(epoch===notifEpoch)notifBusy=false;}
+  }
+  async function notifMark(ids){
+    if(notifBusy||!ids.length)return;
+    const epoch=notifEpoch;notifBusy=true;
+    try{const r=await apiRequest({action:'notificacoesLer',requestId:createRequestId(),ids});if(epoch!==notifEpoch)return;if(!r.ok)throw Error(r.message);notifRender(r);notifStatus('');}
+    catch(e){if(epoch===notifEpoch)notifStatus(e.message||'Não foi possível marcar como lida.');}
+    finally{if(epoch===notifEpoch)notifBusy=false;}
+  }
+  let notifSendPending=null;
+  async function notifSend(e){
+    e.preventDefault();if(!isAdmin()||notifBusy)return;
+    const sel=el('notificationAudience'),unit=el('notificationUnit');
+    const q={action:'adminComunicado',publico:sel.value,unidadeId:unit.value,titulo:el('notificationTitle').value.trim(),mensagem:el('notificationMessage').value.trim()};
+    const target=sel.value==='UNIDADE'?unit.options[unit.selectedIndex]?.text:sel.options[sel.selectedIndex]?.text;
+    if(!window.confirm('Enviar este comunicado para: '+target+'?'))return;
+    const fingerprint=JSON.stringify(q);if(!notifSendPending||notifSendPending.fingerprint!==fingerprint)notifSendPending={fingerprint,id:createRequestId()};
+    const epoch=notifEpoch;notifBusy=true;el('notificationSend').disabled=true;
+    try{
+      const r=await apiRequest({...q,requestId:notifSendPending.id});if(epoch!==notifEpoch)return;
+      if(!r.ok)throw Error(r.message);
+      notifSendPending=null;el('notificationForm').reset();notifAudience();
+      const msg='Comunicado enviado a '+r.enviados+' responsável(is).';toast(msg);notifStatus(msg);
+    }catch(e){if(epoch===notifEpoch)notifStatus(e.message||'Não foi possível enviar.');}
+    finally{if(epoch===notifEpoch){notifBusy=false;el('notificationSend').disabled=false;}}
+    if(epoch===notifEpoch&&notifSendPending===null)void notifRefresh();
+  }
+  function notifBind(){
+    el('notificationBtn').addEventListener('click',()=>{el('notificationDialog').showModal();void notifRefresh();});
+    el('notificationClose').addEventListener('click',()=>el('notificationDialog').close());
+    el('notificationRefresh').addEventListener('click',notifRefresh);
+    el('notificationMarkAll').addEventListener('click',()=>notifMark(notifItems.filter(x=>!x.lida).map(x=>x.id)));
+    el('notificationAudience').addEventListener('change',notifAudience);
+    el('notificationForm').addEventListener('submit',notifSend);
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden)void notifRefresh();});
+  }
+
   function getApiUrl(){return window.APP_CONFIG?.GAS_WEB_APP_URL;}
   function showLogin(message=''){
     state.boot=null; state.lastSubmittedOrder=null;state.existingOrder=null;state.admin.dashboard=null;
+    notifStop();
     closeAdminOrderModal();
     el('accountBar').classList.add('hidden');
     el('adminAccessBtn').classList.add('hidden');
@@ -109,6 +194,7 @@
     el('accountRole').textContent=isAdmin()?'Tesoureiro':isApproved()?(state.boot.unidades[0]?.nome||'Responsável'):'Cadastro de responsável';
     el('historyBtn').classList.toggle('hidden',!isApproved());
     el('adminAccessBtn').classList.toggle('hidden',!isAdmin());
+    notifStart();
   }
   function applyUnit(){
     if(state.boot?.usuario?.perfil==='RESPONSAVEL'){
@@ -175,6 +261,7 @@
     if(['AUTH_REQUIRED','ACCOUNT_REVOKED'].includes(result?.code)){
       EBD_AUTH.clear();showLogin(result.message);
     }else if(result?.code==='FORBIDDEN'&&data.action==='bootstrap'){EBD_AUTH.clear();showLogin(result.message);}
+    if(result?.ok&&['salvarPedido','adminConferirPedido','adminMarcarComprovanteEnviado','adminAlterarPedidos','adminDecidirAcesso'].includes(data.action)&&state.boot?.notificacoes)window.setTimeout(()=>void notifRefresh(),400);
     return result;
   }
   async function logout(){
@@ -182,6 +269,7 @@
     catch(e){toast('Não foi possível encerrar a sessão. Tente novamente.',true);}
   }
   function bindEvents() {
+    notifBind();
     el('registrationForm').addEventListener('submit',submitRegistration);
     el('registrationPhone').addEventListener('input',e=>{e.target.value=formatPhone(e.target.value);});
     el('refreshAccessBtn').addEventListener('click',()=>location.reload());

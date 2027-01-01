@@ -62,6 +62,7 @@
   </style>
   <link rel="stylesheet" href="css/tutoriais.css?v=1">
   <link rel="stylesheet" href="css/painel-premium.css?v=1.2.1">
+  <link rel="stylesheet" href="css/notificacoes.css?v=1.3">
   <script defer src="js/instalar-app.js?v=1.2.2"></script>
 </head>
 <body class="splash-active">
@@ -91,7 +92,8 @@
 
   <main class="app-shell">
     <div id="accountBar" class="panel h4-account hidden">
-      <div><strong id="accountRole"></strong><small id="accountEmail"></small></div>
+      <div class="notification-identity"><div><strong id="accountRole"></strong><small id="accountEmail"></small></div>
+      <button id="notificationBtn" class="btn secondary compact" type="button" aria-label="Notificações" hidden>🔔 <span class="notification-button-label">Notificações</span> <span id="notificationCount"></span></button></div>
       <div class="actions"><button id="backToOrdersBtn" class="btn primary compact" type="button">Fazer pedido de revistas</button><button id="historyBtn" type="button" class="btn secondary compact">Meus pedidos</button><button type="button" class="btn secondary compact" data-tutorial="responsavel">Como fazer pedido</button><button id="accountLogout" type="button" class="btn secondary compact">Sair</button></div>
     </div>
     <section id="loginView" class="panel centered hidden h4-login">
@@ -620,7 +622,7 @@
 
   <footer class="footer">
     <span>Escola Bíblica Dominical • AD Viçosa</span>
-    <span class="premium-version">Versão 1.2.3</span>
+    <span class="premium-version">Versão 1.3</span>
     <nav aria-label="Informações legais" style="display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin:8px 0;"><a href="privacidade.html" style="color:#0b4f86;text-decoration:underline;">Política de Privacidade</a><a href="termos.html" style="color:#0b4f86;text-decoration:underline;">Termos de Uso</a></nav>
     <button id="adminAccessBtn" class="footer-admin-link hidden" type="button">Área do Tesoureiro</button>
   </footer>
@@ -669,6 +671,33 @@
   </div>
 
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <dialog id="notificationDialog" class="notification-dialog" aria-labelledby="notificationDialogTitle">
+    <header class="notification-header">
+      <h2 id="notificationDialogTitle">Notificações</h2>
+      <button id="notificationClose" type="button" class="btn secondary compact">Fechar</button>
+    </header>
+    <div class="notification-controls">
+      <button id="notificationRefresh" type="button" class="btn secondary compact">Atualizar</button>
+      <button id="notificationMarkAll" type="button" class="btn secondary compact" disabled>Marcar recentes como lidas</button>
+    </div>
+    <p id="notificationStatus" role="status"></p>
+    <div id="notificationList" class="notification-list" aria-label="Mensagens recentes"></div>
+    <details id="notificationCompose" hidden>
+      <summary>Enviar comunicado</summary>
+      <form id="notificationForm">
+        <label>Público<select id="notificationAudience">
+          <option value="TODOS">Todos os responsáveis ativos</option>
+          <option value="UNIDADE">Uma congregação</option>
+          <option value="PENDENTES">Responsáveis com pedido pendente</option>
+        </select></label>
+        <label id="notificationUnitLabel" hidden>Congregação<select id="notificationUnit"></select></label>
+        <label>Título<input id="notificationTitle" type="text" maxlength="100" minlength="3" required></label>
+        <label>Mensagem<textarea id="notificationMessage" maxlength="1200" minlength="3" rows="4" required></textarea></label>
+        <button id="notificationSend" type="submit" class="btn primary">Enviar comunicado</button>
+      </form>
+    </details>
+  </dialog>
 
   <dialog id="tutorialResponsavel" class="tutorial-dialog" aria-labelledby="tutorialResponsavelTitle">
     <div class="tutorial-dialog-header">
@@ -801,7 +830,7 @@
   <script src="js/jspdf.umd.min.js" integrity="sha512-plOdviVmws4Y3JAvbnpfKb2hVxKM1lCwsi3vmElYRj+tiDLffZ4FVUj5a8vyKJ9pIgl8JCAHEJ4D1iUKBecswg==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
   <script src="config.js?v=H42"></script>
   <script src="js/bridge.js?v=H42-login3"></script>
-  <script src="js/app.js?v=V12-premium"></script>
+  <script src="js/app.js?v=1.3-notificacoes"></script>
   <script src="js/painel-premium.js?v=1.2" defer></script>
 </body>
 </html>
