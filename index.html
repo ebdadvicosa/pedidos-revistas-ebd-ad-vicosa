@@ -62,7 +62,7 @@
   </style>
   <link rel="stylesheet" href="css/tutoriais.css?v=1">
   <link rel="stylesheet" href="css/painel-premium.css?v=1.2.1">
-  <link rel="stylesheet" href="css/notificacoes.css?v=1.5.0">
+  <link rel="stylesheet" href="css/notificacoes.css?v=1.5.1">
   <script defer src="js/instalar-app.js?v=1.2.2"></script>
 </head>
 <body class="splash-active">
@@ -290,6 +290,10 @@
         </div>
 
         <div id="catalogContainer" class="catalog"></div>
+        <div class="order-end-total" aria-live="polite">
+          <div><small>Total de exemplares</small><strong id="endTotal">0</strong></div>
+          <div><small>Valor total do pedido</small><strong id="endValue">R$ 0,00</strong></div>
+        </div>
 
         <div class="workflow-home-row">
           <button class="workflow-home-link" type="button" data-home>← Voltar ao início</button>
@@ -570,18 +574,18 @@
             <div class="pay-metric"><small>Total conferido</small><strong id="adminFinancialConfirmed">—</strong></div>
             <div class="pay-metric pay-good"><small>Recebido líquido</small><strong id="paymentTotal">—</strong></div>
             <div class="pay-metric pay-partial"><small>A receber (conferidos)</small><strong id="paymentBalance">—</strong></div>
-            <div class="pay-metric"><small>Pedidos quitados</small><strong id="paymentSettled">—</strong></div>
+            <div class="pay-metric"><small>Pago a mais</small><strong id="paymentCredit">—</strong></div><div class="pay-metric"><small>Pedidos quitados</small><strong id="paymentSettled">—</strong></div>
           </div>
           <div class="pay-toolbar">
             <label>Situação do pagamento<select id="paymentFilter">
-              <option value="TODOS">Todas</option><option value="PENDENTE">Pendentes</option><option value="PARCIAL">Parciais</option><option value="QUITADO">Quitados</option><option value="AGUARDANDO CONFERENCIA">A conferir</option><option value="SEM_PEDIDO">Sem pedido</option>
+              <option value="TODOS">Todas</option><option value="PENDENTE">Pendentes</option><option value="PARCIAL">Parciais</option><option value="QUITADO">Quitados</option><option value="CREDITO">Pago a mais</option><option value="AGUARDANDO CONFERENCIA">A conferir</option><option value="SEM_PEDIDO">Sem pedido</option>
             </select></label>
             <button id="paymentCSV" class="btn secondary compact" type="button">Exportar CSV (Excel)</button>
             <button id="paymentPDF" class="btn secondary compact" type="button">Exportar PDF</button>
           </div>
           <div class="admin-table-wrap">
             <table class="admin-table financial-table pay-table">
-              <thead><tr><th>Sede / Congregação</th><th>Exemplares</th><th>Pedido</th><th>Recebido</th><th>Saldo conferido</th><th>Pagamento</th><th>Ação</th></tr></thead>
+              <thead><tr><th>Sede / Congregação</th><th>Exemplares</th><th>Pedido</th><th>Recebido</th><th>Saldo / crédito</th><th>Pagamento</th><th>Ação</th></tr></thead>
               <tbody id="adminFinanceBody"></tbody>
             </table>
           </div>
@@ -633,7 +637,7 @@
 
   <footer class="footer">
     <span>Escola Bíblica Dominical • AD Viçosa</span>
-    <span class="premium-version">Versão 1.5.0</span>
+    <span class="premium-version">Versão 1.5.1</span>
     <nav aria-label="Informações legais" style="display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin:8px 0;"><a href="privacidade.html" style="color:#0b4f86;text-decoration:underline;">Política de Privacidade</a><a href="termos.html" style="color:#0b4f86;text-decoration:underline;">Termos de Uso</a></nav>
     <button id="adminAccessBtn" class="footer-admin-link hidden" type="button">Área do Tesoureiro</button>
   </footer>
@@ -651,6 +655,8 @@
       </div>
       <div id="adminOrderMeta" class="review-meta"></div>
       <div id="adminOrderFinancialStatus" class="financial-status-card"></div>
+      <button id="adminEditOrderBtn" class="btn primary" type="button">Editar pedido</button>
+      <div id="adminEditOrderForm"></div>
       <div class="admin-table-wrap">
         <table class="admin-table order-financial-table">
           <thead><tr><th>Produto</th><th>Código Betel</th><th>Qtd.</th><th>Valor unit.</th><th>Subtotal</th></tr></thead>
@@ -660,6 +666,7 @@
           </tfoot>
         </table>
       </div>
+      <div class="order-end-total"><div><small>Valor total do pedido</small><strong id="adminVisibleTotal">—</strong></div></div>
       <div class="financial-modal-actions">
         <button id="adminShareOrderPdfBtn" class="btn whatsapp" type="button">Enviar cópia do pedido ao responsável</button>
         <button id="adminDownloadOrderPdfBtn" class="btn secondary" type="button">Baixar PDF do pedido</button>
@@ -770,6 +777,7 @@
         <summary>5. Instalar o aplicativo no celular</summary>
         <p>Na página inicial, toque em <strong>Instalar app</strong> e siga as instruções do seu navegador. No iPhone, use o Safari e a opção Adicionar à Tela de Início. É necessário ter internet para entrar e enviar pedidos.</p>
       </details>
+      <p>Em <strong>Meus pedidos</strong>, consulte o valor, os pagamentos registrados e o saldo. Toque em uma notificação para abrir o pedido correspondente.</p>
       <p class="tutorial-note"><strong>Precisa de ajuda?</strong> Se o cadastro estiver pendente, o código for recusado ou o prazo estiver encerrado, fale com a tesouraria da EBD de AD Viçosa.</p>
     </div>
     <div class="tutorial-dialog-footer"><button type="button" class="btn primary" data-tutorial-close>Entendi</button></div>
@@ -817,9 +825,9 @@
           <li>Abra o pedido recebido e revise quantidades, valores unitários e subtotais.</li>
           <li>Toque em <strong>Conferir valores</strong> para registrar a conferência financeira.</li>
           <li>Use <strong>Enviar demonstrativo</strong> e, após o envio efetivo, <strong>Marcar como enviado</strong>.</li>
-          <li>Se o pedido for alterado, confira novamente antes de reenviar. Na seção <strong>Financeiro</strong>, acompanhe os totais calculados e conferidos.</li>
+          <li>Se precisar alterar as quantidades, use Editar pedido. Confira o novo total antes de enviar o demonstrativo. Na seção <strong>Financeiro</strong>, acompanhe os totais calculados e conferidos.</li>
         </ol>
-        <p>O demonstrativo financeiro não é nota fiscal nem comprovação automática de pagamento.</p>
+        <p>O demonstrativo financeiro não é nota fiscal nem comprovação automática de pagamento. Em Financeiro, abra o pedido, registre valor, data e forma de pagamento. Para corrigir um lançamento, clique em Corrigir pagamento; para alterar as quantidades, clique em Editar pedido. Os pagamentos anteriores são preservados e o saldo é atualizado automaticamente.</p>
       </details>
       <details>
         <summary>5. Consolidar para a Editora Betel</summary>
@@ -853,7 +861,7 @@
   <script src="config.js?v=H42"></script>
   <script src="js/bridge.js?v=1.4.3"></script>
   <script src="js/push-config.js?v=1.4.1"></script>
-  <script src="js/app.js?v=1.5.0"></script>
+  <script src="js/app.js?v=1.5.1"></script>
   <script src="js/painel-premium.js?v=1.2" defer></script>
 </body>
 </html>

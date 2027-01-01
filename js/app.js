@@ -712,6 +712,7 @@
     goToStep(1);
   }
 
+  function cleanOrderName(n){return String(n||'').replace(/ - [0-9]{2,5}[A-Z]{1,3}$/,'');}
   function renderCatalog(products) {
     const groups = new Map();
     products.forEach(product => {
@@ -731,8 +732,8 @@
         const row = document.createElement('div');
         row.className = 'product-row';
         row.innerHTML = `
-          <div class="product-name">${escapeHtml(product.nome)}<small class="product-price" data-price-product="${escapeHtml(product.id)}"></small><small class="product-subtotal" data-subtotal-product="${escapeHtml(product.id)}"></small></div>
-          <div class="qty-control" aria-label="Quantidade de ${escapeHtml(product.nome)}">
+          <div class="product-name">${escapeHtml(cleanOrderName(product.nome))}<small class="product-price" data-price-product="${escapeHtml(product.id)}"></small><small class="product-subtotal" data-subtotal-product="${escapeHtml(product.id)}"></small></div>
+          <div class="qty-control" aria-label="Quantidade de ${escapeHtml(cleanOrderName(product.nome))}">
             <button type="button" class="qty-btn" data-delta="-1" data-product="${escapeHtml(product.id)}" aria-label="Diminuir">−</button>
             <input class="qty-input" type="number" min="0" max="9999" step="1" inputmode="numeric" value="0" data-product="${escapeHtml(product.id)}" aria-label="Quantidade">
             <button type="button" class="qty-btn" data-delta="1" data-product="${escapeHtml(product.id)}" aria-label="Aumentar">+</button>
@@ -927,9 +928,9 @@
         card.append(title,detail,pdf,paymentPanel(p));
         if(focus?.tela==='meuPedido'&&p.ano===Number(focus.ano)&&p.trimestre===Number(focus.trimestre)&&p.unidadeId===focus.unidadeId){
           selectedCard=card;
-          const status=document.createElement('p');status.textContent='Situação financeira: '+(p.situacaoFinanceira||'Não informada');card.append(status);
+          const status=document.createElement('p');status.textContent='Conferência do pedido: '+(['CONFERIDO','COMPROVANTE ENVIADO'].includes(p.situacaoFinanceira)?'Concluída':'Aguardando conferência');card.append(status);
           const items=document.createElement('ul');
-          for(const item of p.itens||[]){const li=document.createElement('li');li.textContent=item.produto+' — '+item.quantidade+' exemplar(es)';items.append(li);}
+          for(const item of p.itens||[]){const li=document.createElement('li');li.textContent=cleanOrderName(item.produto)+' — '+item.quantidade+' exemplar(es)';items.append(li);}
           card.append(items);
         }
         if(p.editavel&&p.ano===state.boot.configuracao.ano&&p.trimestre===state.boot.configuracao.trimestre){const edit=document.createElement('button');edit.className='btn primary compact';edit.textContent='Corrigir pedido';edit.onclick=()=>applyExisting(p);card.append(edit);}
@@ -1030,6 +1031,7 @@
   function updateRunningTotal() {
     el('runningTotal').textContent = String(getTotal());
     el('runningValue').textContent = totalPriceText(sumPrices(getSelectedItems()));
+    el('endTotal').textContent=el('runningTotal').textContent;el('endValue').textContent=el('runningValue').textContent;
     for (const product of state.boot?.produtos || []) {
       const v=unitPrice(product), q=Number(state.quantities[product.id] || 0);
       const label=document.querySelector(`[data-price-product="${cssEscape(product.id)}"]`);
@@ -1159,7 +1161,7 @@
     const periodo = el('periodLabel').textContent;
     const responsavel = el('responsibleInput').value.trim();
     const telefone = el('phoneInput').value.trim();
-    const itens = (confirmation.itens || []).map(item=>({...item,nome:item.produto}));
+    const itens = (confirmation.itens || []).map(item=>({...item,nome:cleanOrderName(item.produto)}));
     const total = Number(confirmation.total);
     const valorTotal = confirmation.valorTotal;
 
@@ -1202,7 +1204,7 @@
     if (!state.boot?.produtos) return [];
     return state.boot.produtos
       .map(product => ({
-        nome: product.nome,
+        nome: cleanOrderName(product.nome),
         produtoId: product.id,
         quantidade: Number(state.quantities[product.id] || 0),
         valorUnitario: unitPrice(product),
@@ -1383,7 +1385,7 @@
 
     order.itens.forEach((item, index) => {
       doc.setFont('helvetica', 'normal');doc.setFontSize(9.2);
-      const wrapped = doc.splitTextToSize(String(item.nome || ''), nameW - 8);
+      const wrapped = doc.splitTextToSize(cleanOrderName(item.nome), nameW - 8);
       const actualRowH = Math.max(rowH, wrapped.length * 4.2 + 3.5);
       if (y + actualRowH + 58 > pageHeight) {
         addPdfFooter(doc, pageWidth, pageHeight, order.protocolo, navy, muted);
@@ -2079,13 +2081,14 @@
     el('adminFinancialConfirmed').textContent = formatCurrency(financeiro.totalConferido || 0);
     el('paymentTotal').textContent=financeiro.totalPago==null?'—':formatCurrency(financeiro.totalPago);
     el('paymentBalance').textContent=financeiro.saldoConferido==null?'—':formatCurrency(financeiro.saldoConferido);
+    el('paymentCredit').textContent=financeiro.creditoTotal==null?'—':formatCurrency(financeiro.creditoTotal);
     el('paymentSettled').textContent=financeiro.quitados==null?'—':String(financeiro.quitados);
     renderPaymentRows();
   }
 
   // V1.5.0 — recebimentos confirmados pela tesouraria, separados da conferência.
   const PAY_LABELS={PIX:'PIX',DINHEIRO:'Dinheiro',TRANSFERENCIA:'Transferência',CARTAO:'Cartão',OUTRO:'Outra forma'};
-  const PAY_STATES={'AGUARDANDO CONFERENCIA':'A conferir',QUITADO:'Quitado',PARCIAL:'Parcial',PENDENTE:'Pendente'};
+  const PAY_STATES={'AGUARDANDO CONFERENCIA':'A conferir',QUITADO:'Quitado',PARCIAL:'Parcial',PENDENTE:'Pendente',CREDITO:'Pago a mais'};
   const pendingPaymentRequests=new Map();
   function paymentElement(tag,cls,text){
     const x=document.createElement(tag);if(cls)x.className=cls;if(text!==undefined)x.textContent=text;return x;
@@ -2101,7 +2104,7 @@
     return Number.isSafeInteger(c)&&c>0?c:null;
   }
   function paymentState(s){return PAY_STATES[s]||'Sem pedido';}
-  function paymentTone(s){return s==='QUITADO'?'pay-good':s==='PARCIAL'?'pay-partial':s==='PENDENTE'?'pay-due':'pay-neutral';}
+  function paymentTone(s){return s==='QUITADO'?'pay-good':['PARCIAL','CREDITO'].includes(s)?'pay-partial':s==='PENDENTE'?'pay-due':'pay-neutral';}
   function paymentAmount(n){return n==null?'—':formatCurrency(n);}
   function paymentButton(label,cls,fn){const b=paymentElement('button','btn '+cls+' compact',label);b.type='button';b.onclick=fn;return b;}
   function paymentPanel(order,admin=false){
@@ -2110,7 +2113,7 @@
     if(!p){box.append(paymentElement('p','muted','Módulo de recebimentos indisponível. Atualize o sistema.'));return box;}
     const badge=paymentElement('span','pay-badge '+paymentTone(p.situacao),paymentState(p.situacao));box.append(badge);
     const metrics=paymentElement('div','pay-metrics');
-    for(const [label,val] of [['Valor do pedido',order.valorTotal],['Total recebido',p.valorPago],['Saldo a pagar',p.conferido?p.saldo:null]]){
+    for(const [label,val] of [['Valor do pedido',order.valorTotal],['Total recebido',p.valorPago],[p.credito>0?'Valor pago a mais':'Saldo a pagar',p.conferido?(p.credito>0?p.credito:p.saldo):null]]){
       const m=paymentElement('div','pay-metric');m.append(paymentElement('small','',label),paymentElement('strong','',paymentAmount(val)));metrics.append(m);
     }
     box.append(metrics);
@@ -2119,8 +2122,9 @@
       const progress=paymentElement('progress','pay-progress');progress.max=100;progress.value=Math.min(100,Math.round(100*p.valorPago/order.valorTotal));progress.setAttribute('aria-label','Percentual pago');box.append(progress);
     }
     const list=paymentElement('div','pay-records');list.append(paymentElement('h4','','Histórico de pagamentos'));
-    if(!p.historico.length)list.append(paymentElement('p','muted','Nenhum pagamento registrado.'));
-    for(const h of [...p.historico].reverse()){
+    const current=p.historico.filter(h=>!h.estornado&&h.tipo!=='ESTORNO');
+    if(!current.length)list.append(paymentElement('p','muted','Nenhum pagamento registrado.'));
+    for(const h of [...current].reverse()){
       const row=paymentElement('div','pay-record'),title=paymentElement('strong','', (h.tipo==='ESTORNO'?'Estorno — ':'')+paymentAmount(h.valor));
       row.append(title,paymentElement('p','',formatDate(h.data)+' • '+(PAY_LABELS[h.forma]||h.forma)+(h.estornado?' • Estornado':'')));
       row.append(paymentElement('small','muted','Registrado em '+formatDateTime(h.registradoEm)));
@@ -2128,41 +2132,46 @@
         if(h.registradoPor)row.append(paymentElement('p','muted','Por: '+h.registradoPor));
         if(h.referencia)row.append(paymentElement('p','','Referência: '+h.referencia));
         if(h.observacao)row.append(paymentElement('p','','Observação: '+h.observacao));
-        if(h.tipo==='RECEBIMENTO'&&!h.estornado){
-          row.append(paymentButton('Estornar recebimento','secondary',()=>{
+        if(['RECEBIMENTO','CORRECAO'].includes(h.tipo)){
+          const edit=paymentButton('Corrigir pagamento','secondary',()=>{
             if(state.admin.isBusy)return;
-            const reason=window.prompt('Motivo do estorno de '+paymentAmount(h.valor)+'?');
-            if(!reason||reason.trim().length<3)return;
-            if(!window.confirm('Registrar estorno de '+paymentAmount(h.valor)+' para '+order.unidade+'? O registro original será preservado.'))return;
-            void submitPayment(order,{action:'adminEstornarRecebimento',recebimentoId:h.id,motivo:reason.trim()});
-          }));
+            const form=paymentForm(order,h);
+            row.replaceChildren(form);
+          });row.append(edit);
         }
       }
       list.append(row);
     }
     box.append(list);
-    if(admin&&p.podeRegistrar){
-      const form=paymentElement('form','pay-form');
-      form.append(paymentElement('h4','','Registrar recebimento'));
+    if(admin&&p.podeRegistrar)box.append(paymentForm(order));
+    return box;
+  }
+  function paymentForm(order,h=null){
+      const p=order.pagamentos,form=paymentElement('form','pay-form');
+      form.append(paymentElement('h4','',h?'Corrigir pagamento':'Registrar pagamento'));
       function field(label,input){const l=paymentElement('label','');l.append(paymentElement('span','',label),input);form.append(l);return input;}
-      const value=field('Valor recebido (R$)',paymentElement('input',''));value.type='text';value.inputMode='decimal';value.placeholder='Ex.: 300,00';value.value=Number(p.saldo).toFixed(2).replace('.',',');value.required=true;value.maxLength=16;
-      const date=field('Data do pagamento',paymentElement('input',''));date.type='date';date.value=paymentToday();date.max=paymentToday();date.min='2000-01-01';date.required=true;
-      const method=field('Forma de pagamento',paymentElement('select',''));method.required=true;method.append(new Option('Selecione',''));for(const k of Object.keys(PAY_LABELS))method.append(new Option(PAY_LABELS[k],k));
-      const ref=field('Referência do comprovante (opcional)',paymentElement('input',''));ref.maxLength=150;
-      const obs=field('Observação interna (opcional)',paymentElement('textarea',''));obs.maxLength=500;obs.rows=2;
-      const submit=paymentElement('button','btn primary','Confirmar recebimento');submit.type='submit';form.append(submit);
+      const value=field('Valor recebido (R$)',paymentElement('input',''));value.type='text';value.inputMode='decimal';value.placeholder='Ex.: 300,00';value.value=Number(h?h.valor:p.saldo).toFixed(2).replace('.',',');value.required=true;value.maxLength=16;
+      const date=field('Data do pagamento',paymentElement('input',''));date.type='date';date.value=h?h.data:paymentToday();date.max=paymentToday();date.min='2000-01-01';date.required=true;
+      const method=field('Forma de pagamento',paymentElement('select',''));method.required=true;method.append(new Option('Selecione',''));for(const k of Object.keys(PAY_LABELS))method.append(new Option(PAY_LABELS[k],k));if(h)method.value=h.forma;
+      const ref=field('Referência do comprovante (opcional)',paymentElement('input',''));ref.maxLength=150;ref.value=h?.referencia||'';
+      const obs=field('Observação (opcional)',paymentElement('textarea',''));obs.maxLength=500;obs.rows=2;obs.value=h?.observacao||'';
+      const submit=paymentElement('button','btn primary',h?'Salvar alteração':'Registrar pagamento');submit.type='submit';form.append(submit);
+      if(h){
+        form.append(paymentButton('Voltar','secondary',()=>el('adminOrderPayments').replaceChildren(paymentPanel(order,true))));
+        form.append(paymentButton('Cancelar pagamento','secondary',()=>{
+          if(state.admin.isBusy||!window.confirm('Cancelar este registro de pagamento de '+paymentAmount(h.valor)+'? Isso não devolve dinheiro.'))return;
+          void submitPayment(order,{action:'adminEstornarRecebimento',recebimentoId:h.id});
+        }));
+      }
       form.addEventListener('submit',async e=>{
         e.preventDefault();if(state.admin.isBusy)return;
-        const c=paymentCents(value.value);
-        if(c===null||c>Math.round(p.saldo*100)){toast('Confira o valor: não pode superar o saldo.',true);return;}
-        if(!window.confirm('Confirmar recebimento de '+paymentAmount(c/100)+' de '+order.unidade+' no dia '+formatDate(date.value)+' por '+PAY_LABELS[method.value]+'?'))return;
+        const c=paymentCents(value.value),max=h?Math.round((h.valor+p.saldo)*100):Math.round(p.saldo*100);
+        if(c===null||c>max){toast('Confira o valor do pagamento.',true);return;}
         submit.disabled=true;
-        try{await submitPayment(order,{action:'adminRegistrarRecebimento',centavos:c,data:date.value,forma:method.value,referencia:ref.value.trim(),observacao:obs.value.trim()});}
+        try{await submitPayment(order,{action:h?'adminCorrigirRecebimento':'adminRegistrarRecebimento',...(h?{recebimentoId:h.id}:{}),centavos:c,data:date.value,forma:method.value,referencia:ref.value.trim(),observacao:obs.value.trim()});}
         finally{submit.disabled=false;}
       });
-      box.append(form);
-    }
-    return box;
+      return form;
   }
   async function submitPayment(order,data){
     if(!isAdmin()||state.admin.isBusy||state.admin.currentOrder!==order)return;
@@ -2178,7 +2187,7 @@
       state.admin.isBusy=false;
       await loadAdminDashboard();
       if(stillOpen&&state.boot&&isAdmin()&&state.admin.currentOrder===order)await openAdminOrder(order.unidadeId);
-      toast(data.action==='adminRegistrarRecebimento'?'Recebimento registrado.':'Estorno registrado.');
+      toast(data.action==='adminRegistrarRecebimento'?'Pagamento registrado.':data.action==='adminCorrigirRecebimento'?'Pagamento corrigido.':data.action==='adminEditarPedido'?'Pedido atualizado.':'Pagamento cancelado.');
     }catch(e){toast((e.message||'Não foi possível confirmar a operação.')+' Consulte o histórico antes de repetir.',true);}
     finally{state.admin.isBusy=false;endBusy();}
   }
@@ -2190,7 +2199,7 @@
     const target=el('adminFinanceBody');target.replaceChildren();
     for(const x of paymentFilterRows()){
       const pr=x.pagamento,tr=paymentElement('tr','');
-      for(const value of [x.nome,x.exemplares||'—',paymentAmount(x.valor),paymentAmount(pr?.valorPago),pr?.conferido?paymentAmount(pr.saldo):'—']){
+      for(const value of [x.nome,x.exemplares||'—',paymentAmount(x.valor),paymentAmount(pr?.valorPago),pr?.conferido?(pr.credito>0?'Crédito: '+paymentAmount(pr.credito):paymentAmount(pr.saldo)):'—']){
         tr.append(paymentElement('td','',String(value)));
       }
       const status=paymentElement('td','');status.append(paymentElement('span','pay-badge '+paymentTone(pr?.situacao),paymentState(pr?.situacao)));tr.append(status);
@@ -2201,8 +2210,8 @@
   function paymentExport(kind){
     if(!isAdmin()||!state.admin.dashboard)return;
     const p=state.admin.dashboard.periodo,rs=paymentFilterRows(),suffix=p.ano+'T'+p.trimestre;
-    const header=['Congregação','Protocolo','Exemplares','Valor do pedido','Recebido','Saldo conferido','Situação'];
-    const rows=rs.map(x=>[x.nome,x.protocolo,x.exemplares,paymentAmount(x.valor),paymentAmount(x.pagamento?.valorPago),x.pagamento?.conferido?paymentAmount(x.pagamento.saldo):'—',paymentState(x.pagamento?.situacao)]);
+    const header=['Congregação','Protocolo','Exemplares','Valor do pedido','Recebido','Saldo / crédito','Situação'];
+    const rows=rs.map(x=>[x.nome,x.protocolo,x.exemplares,paymentAmount(x.valor),paymentAmount(x.pagamento?.valorPago),x.pagamento?.conferido?(x.pagamento.credito>0?'Crédito: '+paymentAmount(x.pagamento.credito):paymentAmount(x.pagamento.saldo)):'—',paymentState(x.pagamento?.situacao)]);
     if(kind==='csv'){
       // CSV UTF-8 compatível com Excel; protege conteúdo interpretado como fórmula.
       const field=v=>{let s=String(v??'');if(/^[\s]*[=+@-]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';};
@@ -2277,6 +2286,10 @@
           <td class="${item.subtotal == null ? 'zero' : 'positive'}">${item.subtotal == null ? '—' : formatCurrency(item.subtotal)}</td>
         </tr>`).join('');
       el('adminOrderFinancialTotal').textContent = order.valorTotal == null ? '—' : formatCurrency(order.valorTotal);
+      el('adminVisibleTotal').textContent=el('adminOrderFinancialTotal').textContent;
+      el('adminEditOrderForm').replaceChildren();
+      el('adminEditOrderBtn').classList.toggle('hidden',!order.periodoAtual);
+      el('adminEditOrderBtn').onclick=()=>renderOrderEditor(order);
       renderAdminOrderFinancialStatus(order);
       configureAdminOrderFinancialActions(order);
       el('adminOrderPayments').replaceChildren(paymentPanel(order,true));
@@ -2290,6 +2303,27 @@
     }
   }
 
+  function renderOrderEditor(order){
+    if(!order.periodoAtual||state.admin.isBusy||state.admin.currentOrder!==order)return;
+    const root=el('adminEditOrderForm'),old=new Map(order.itens.map(i=>[i.produtoId,i]));
+    const products=new Map((state.admin.dashboard?.precos||[]).map(x=>[x.id,x]));
+    for(const i of order.itens)if(!products.has(i.produtoId))products.set(i.produtoId,{id:i.produtoId,produto:i.produto,valor:i.valorUnitario});
+    const form=paymentElement('form','order-editor'),inputs=[];
+    form.append(paymentElement('h3','','Editar quantidades'));
+    for(const x of products.values()){
+      const prior=old.get(x.id),price=prior?.precoFixado?prior.valorUnitario:x.valor;
+      const row=paymentElement('label','order-edit-row'),info=paymentElement('span','');
+      info.append(paymentElement('strong','',x.produto),paymentElement('small','',priceText(price)));
+      const input=paymentElement('input','');input.type='number';input.min='0';input.max='9999';input.step='1';input.required=true;input.value=String(prior?.quantidade||0);input.setAttribute('aria-label','Quantidade de '+x.produto);
+      row.append(info,input);form.append(row);inputs.push({input,id:x.id,price:price??null});
+    }
+    const summary=paymentElement('strong','order-edit-total');
+    const refresh=()=>{const selected=inputs.filter(x=>Number(x.input.value)>0);const qty=selected.reduce((n,x)=>n+Number(x.input.value),0);const amount=selected.some(x=>x.price===null)?null:selected.reduce((n,x)=>n+Math.round(x.price*100)*Number(x.input.value),0)/100;summary.textContent=qty+' exemplares • Total: '+totalPriceText(amount)+(amount!==null&&amount<order.pagamentos.valorPago?' • Pago a mais: '+formatCurrency(order.pagamentos.valorPago-amount):'');};
+    form.addEventListener('input',refresh);refresh();form.append(summary);
+    const save=paymentElement('button','btn primary','Salvar pedido');save.type='submit';form.append(save,paymentButton('Voltar','secondary',()=>root.replaceChildren()));
+    form.addEventListener('submit',async e=>{e.preventDefault();if(state.admin.isBusy)return;const itens=inputs.filter(x=>Number(x.input.value)>0).map(x=>({produtoId:x.id,quantidade:Number(x.input.value),valorEsperado:x.price}));if(!itens.length){toast('Selecione pelo menos uma revista.',true);return;}save.disabled=true;try{await submitPayment(order,{action:'adminEditarPedido',revisaoPedido:order.revisaoPedido,itens});}finally{save.disabled=false;}});
+    root.replaceChildren(form);
+  }
   function closeAdminOrderModal() {
     const modal = el('adminOrderModal');
     if (modal) modal.classList.add('hidden');
