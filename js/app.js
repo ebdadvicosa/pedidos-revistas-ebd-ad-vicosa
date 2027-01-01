@@ -229,10 +229,27 @@
 
   let notifItems=[],notifBusy=false,notifTimer=null,notifEpoch=0;
   let notifNavigating=false,notifLinkPending='',notifInitialReady=false;
+  let notifUnreadIds=new Set(),notifUnreadCount=0;
+  function notifDrawCount(n,items){
+    const btn=el('notificationBtn'),label=btn.querySelector('.notification-button-label');
+    const ids=new Set(items.filter(item=>!item.lida).map(item=>item.id));
+    const fresh=n>0&&(n>notifUnreadCount||[...ids].some(id=>!notifUnreadIds.has(id)));
+    el('notificationCount').textContent=n?(n>99?'99+':String(n)):'';
+    btn.classList.toggle('has-unread',n>0);
+    label.textContent=n?'Novas notificações':'Notificações';
+    btn.setAttribute('aria-label',n?'Notificações: '+n+' não lidas':'Notificações');
+    if(fresh){
+      btn.classList.remove('notification-arrived');
+      void btn.offsetWidth;
+      btn.classList.add('notification-arrived');
+      el('notificationAnnouncement').textContent=n===1?'Você tem uma notificação não lida.':'Você tem '+n+' notificações não lidas.';
+    }else if(!n){btn.classList.remove('notification-arrived');el('notificationAnnouncement').textContent='';}
+    notifUnreadIds=ids;notifUnreadCount=n;
+  }
   function notifStop(){
     pushReset();
     notifEpoch++;notifSendPending=null;clearInterval(notifTimer);notifTimer=null;notifItems=[];notifBusy=false;
-    el('notificationBtn').hidden=true;el('notificationCount').textContent='';
+    el('notificationBtn').hidden=true;notifDrawCount(0,[]);
     el('notificationList').replaceChildren();el('notificationForm').reset();el('notificationSend').disabled=false;el('notificationStatus').textContent='';
     if(el('notificationDialog').open)el('notificationDialog').close();
   }
@@ -255,9 +272,8 @@
   function notifStatus(s){el('notificationStatus').textContent=s;}
   function notifRender(r){
     notifItems=r.notificacoes||[];
-    const n=Number(r.naoLidas)||0;
-    el('notificationCount').textContent=n?String(n):'';
-    el('notificationBtn').setAttribute('aria-label','Notificações: '+n+' não lidas');
+    const n=Math.max(0,Math.floor(Number(r.naoLidas)||0));
+    notifDrawCount(n,notifItems);
     el('notificationMarkAll').disabled=n===0;
     const list=el('notificationList');list.replaceChildren();
     if(!notifItems.length){const p=document.createElement('p');p.className='muted';p.textContent='Nenhuma notificação por enquanto.';list.append(p);return;}
@@ -270,6 +286,7 @@
       const link=document.createElement('button');link.type='button';link.className='notification-open';
       link.append(title,time,message);
       const action=document.createElement('span');action.className='notification-open-label';action.textContent=item.tipo==='comunicado'?'Ler comunicado':'Abrir notificação';
+      const arrow=document.createElement('span');arrow.className='notification-open-arrow';arrow.setAttribute('aria-hidden','true');arrow.textContent='→';action.append(arrow);
       link.append(action);link.onclick=()=>void notifOpen(item);
       article.append(link);
       if(!item.lida){const b=document.createElement('button');b.type='button';b.className='btn secondary compact';b.textContent='Marcar como lida';b.onclick=()=>notifMark([item.id]);article.append(b);}
@@ -287,7 +304,7 @@
     if(notifBusy||!ids.length)return;
     const epoch=notifEpoch;notifBusy=true;
     try{const r=await apiRequest({action:'notificacoesLer',requestId:createRequestId(),ids});if(epoch!==notifEpoch)return;if(!r.ok)throw Error(r.message);notifRender(r);notifStatus('');}
-    catch(e){if(epoch===notifEpoch)notifStatus(e.message||'Não foi possível marcar como lida.');}
+    catch(e){if(epoch===notifEpoch){notifStatus(e.message||'Não foi possível marcar como lida.');if(!el('notificationDialog').open)toast('Não foi possível marcar a notificação como lida. Tente novamente na central.',true);}}
     finally{if(epoch===notifEpoch)notifBusy=false;}
   }
   // O link externo contém somente um ID opaco. O destino sempre vem do feed autenticado.

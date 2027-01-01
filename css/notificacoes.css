@@ -30,3 +30,30 @@
 .notification-open:focus-visible{outline:3px solid #07837d;outline-offset:4px;border-radius:5px}
 .notification-open-label{display:block;font-size:.85rem;font-weight:750;color:#086b77;margin:8px 0}
 .notification-target{outline:3px solid #07837d!important;outline-offset:3px;scroll-margin:24px}
+
+/* V1.4.4 — acesso à central destacado igualmente para todos os perfis. */
+.notification-identity{flex:1 1 auto;min-width:0}
+.notification-identity>div{min-width:0;overflow-wrap:anywhere}
+#notificationBtn{font:inherit;font-size:.92rem;font-weight:800;line-height:1.2;min-height:48px;padding:11px 14px;gap:9px;justify-content:center;border:1px solid #9fc7d5;border-radius:13px;background:#e5f3f7;color:#075779;box-shadow:0 3px 10px #0b4d6a15;white-space:normal;text-align:center;cursor:pointer}
+#notificationBtn:hover{background:#d6eaf0;border-color:#5b9cb2}
+#notificationBtn.has-unread{background:#fff1cc;color:#784300;border-color:#d4a34e;box-shadow:0 4px 13px #a36a0024}
+#notificationBtn.has-unread:hover{background:#ffe9ad;border-color:#a76a05}
+.notification-bell{display:inline-block;flex:none;font-size:1.32rem;line-height:1;transform-origin:50% 10%}
+.notification-button-label{display:inline!important;min-width:0}
+#notificationCount:not(:empty){flex:none;min-width:24px;background:#b02032;color:white;padding:4px 7px;text-align:center;font-size:.78rem;line-height:1.2;font-weight:850}
+#notificationBtn:focus-visible{outline:3px solid #086b77;outline-offset:3px}
+.notification-arrived .notification-bell{animation:ebd-notification-ring .65s ease-in-out 2}
+@keyframes ebd-notification-ring{0%,100%{transform:rotate(0)}25%{transform:rotate(15deg)}75%{transform:rotate(-15deg)}}
+.notification-sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+.notification-open{border-radius:8px}
+.notification-open-label{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:44px;padding:11px 14px;margin:12px 0 8px;border:1px solid #086b85;border-radius:10px;color:#fff;background:#086b85;font-size:.94rem;font-weight:800;line-height:1.25;box-shadow:0 3px 9px #0a50651a;box-sizing:border-box}
+.notification-open:hover .notification-open-label{background:#07566d;border-color:#07566d}
+.notification-open-arrow{font-size:1.15rem;flex:none}
+.notification-item:not(.is-unread) .notification-open-label{background:#e5f3f7;color:#075779;border-color:#9fc7d5;box-shadow:none}
+.notification-item:not(.is-unread) .notification-open:hover .notification-open-label{background:#d6eaf0}
+@media(max-width:760px){
+  .notification-identity{width:100%;flex:1 1 100%;display:grid;grid-template-columns:minmax(0,1fr);gap:10px;align-items:start}
+  #notificationBtn{width:100%;justify-content:center;min-height:50px;font-size:.96rem}
+  .notification-open-label{min-height:48px}
+}
+@media(prefers-reduced-motion:reduce){.notification-arrived .notification-bell{animation:none}}
