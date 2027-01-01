@@ -15,7 +15,7 @@ self.addEventListener('fetch', event => {
 // V1.4 — mantém o mesmo escopo do PWA; FCM exibe somente avisos genéricos.
 let ebdPushReady=false;
 try {
-  importScripts('./js/push-config.js','https://www.gstatic.com/firebasejs/11.10.0/firebase-app-compat.js','https://www.gstatic.com/firebasejs/11.10.0/firebase-messaging-compat.js');
+  importScripts('./js/push-config.js?v=1.4.1','https://www.gstatic.com/firebasejs/11.10.0/firebase-app-compat.js','https://www.gstatic.com/firebasejs/11.10.0/firebase-messaging-compat.js');
   firebase.initializeApp(self.EBD_PUSH_CONFIG);
   firebase.messaging();
   ebdPushReady=true;

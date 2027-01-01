@@ -1,6 +1,6 @@
 /* Configuração pública do Firebase Web. Nunca contém credencial de servidor. */
 globalThis.EBD_PUSH_CONFIG = Object.freeze({
-  apiKey: "AIzaSyBDBYR90FJ5DcGlzd5hQw1Ba88wdpEm_pc",
+  apiKey: "AIzaSyBDBYR9OFJ5DcGlzd5hQw1Ba88wdpEm_pc",
   authDomain: "ebd-ad-vicosa---notificacoes.firebaseapp.com",
   projectId: "ebd-ad-vicosa---notificacoes",
   storageBucket: "ebd-ad-vicosa---notificacoes.firebasestorage.app",
