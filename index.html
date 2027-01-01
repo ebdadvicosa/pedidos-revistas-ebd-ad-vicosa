@@ -43,6 +43,13 @@
     .pwa-install-row strong { flex: 1; font-size: .96rem; line-height: 1.3; }
     #pwaInstallBtn { min-height: 44px; margin: 0; white-space: nowrap; padding: 10px 15px; }
     #pwaInstallHelp { margin: 12px 0 2px; color: #345a69; line-height: 1.5; font-size: .88rem; }
+    #accountBar #backToOrdersBtn { display: none; }
+    .premium-admin-active #accountBar #backToOrdersBtn { display: inline-flex; align-items: center; justify-content: center; }
+    .premium-admin-active #accountBar .actions { flex-wrap: wrap; gap: 8px; }
+    @media (max-width: 760px) {
+      .premium-admin-active #accountBar .actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
+      .premium-admin-active #accountBar .actions > .btn { width: 100%; min-width: 0; min-height: 44px; white-space: normal; padding: 9px 8px; text-align: center; }
+    }
     #appActionsPanel { margin: 30px auto 0; max-width: 550px; width: 100%; }
     .app-share-row { text-align: center; }
     #appShareBtn { min-height: 44px; margin: 0; padding: 10px 18px; }
@@ -85,7 +92,7 @@
   <main class="app-shell">
     <div id="accountBar" class="panel h4-account hidden">
       <div><strong id="accountRole"></strong><small id="accountEmail"></small></div>
-      <div class="actions"><button id="historyBtn" type="button" class="btn secondary compact">Meus pedidos</button><button type="button" class="btn secondary compact" data-tutorial="responsavel">Como fazer pedido</button><button id="accountLogout" type="button" class="btn secondary compact">Sair</button></div>
+      <div class="actions"><button id="backToOrdersBtn" class="btn primary compact" type="button">Fazer pedido de revistas</button><button id="historyBtn" type="button" class="btn secondary compact">Meus pedidos</button><button type="button" class="btn secondary compact" data-tutorial="responsavel">Como fazer pedido</button><button id="accountLogout" type="button" class="btn secondary compact">Sair</button></div>
     </div>
     <section id="loginView" class="panel centered hidden h4-login">
       <h1>Entrar no aplicativo</h1>
@@ -357,10 +364,6 @@
     </section>
 
     <section id="adminView" class="hidden" aria-label="Painel do Tesoureiro">
-      <div class="admin-top-actions">
-        <button id="backToOrdersBtn" class="btn secondary compact" type="button">← Voltar aos pedidos</button>
-      </div>
-
       <section id="adminDashboardPanel" class="hidden">
         <div class="admin-dashboard-head">
           <div>
@@ -617,7 +620,7 @@
 
   <footer class="footer">
     <span>Escola Bíblica Dominical • AD Viçosa</span>
-    <span class="premium-version">Versão 1.2.2</span>
+    <span class="premium-version">Versão 1.2.3</span>
     <nav aria-label="Informações legais" style="display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin:8px 0;"><a href="privacidade.html" style="color:#0b4f86;text-decoration:underline;">Política de Privacidade</a><a href="termos.html" style="color:#0b4f86;text-decoration:underline;">Termos de Uso</a></nav>
     <button id="adminAccessBtn" class="footer-admin-link hidden" type="button">Área do Tesoureiro</button>
   </footer>
